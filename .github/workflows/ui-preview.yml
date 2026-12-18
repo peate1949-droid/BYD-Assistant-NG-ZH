@@ -67,13 +67,23 @@ jobs:
             adb shell am instrument -w -r com.bydassistantng.dev.test/androidx.test.runner.AndroidJUnitRunner > ui-instrumentation.log
             grep -q 'OK (' ui-instrumentation.log || { cat ui-instrumentation.log; exit 1; }
             cat ui-instrumentation.log
-            mkdir -p app/build/outputs/ui-preview
-            adb exec-out run-as com.bydassistantng.dev cat files/ui-preview/01-onboarding.png > app/build/outputs/ui-preview/01-onboarding.png
-            adb exec-out run-as com.bydassistantng.dev cat files/ui-preview/02-home.png > app/build/outputs/ui-preview/02-home.png
-            adb exec-out run-as com.bydassistantng.dev cat files/ui-preview/03-assistant-settings.png > app/build/outputs/ui-preview/03-assistant-settings.png
-            adb exec-out run-as com.bydassistantng.dev cat files/ui-preview/04-api-formats.png > app/build/outputs/ui-preview/04-api-formats.png
-            adb exec-out run-as com.bydassistantng.dev cat files/ui-preview/05-api-settings.png > app/build/outputs/ui-preview/05-api-settings.png
-            printf '%s\n' '# Chinese UI preview' '' 'Real screenshots from the ARM64 app on a 12.8-inch-equivalent landscape tablet (2560x1800, 240 dpi), Android 15.' 'The preview build uses no API credentials and makes no assistant or vehicle-control requests.' '' '- 01-onboarding.png — first-run setup in Simplified Chinese' '- 02-home.png — app home screen' '- 03-assistant-settings.png — assistant preferences' '- 04-api-formats.png — supported provider formats' '- 05-api-settings.png — API endpoint configuration' > app/build/outputs/ui-preview/README.md
+            mkdir -p app/build/outputs/ui-preview/light app/build/outputs/ui-preview/dark
+            adb exec-out run-as com.bydassistantng.dev cat files/ui-preview/01-onboarding.png > app/build/outputs/ui-preview/light/01-onboarding.png
+            adb exec-out run-as com.bydassistantng.dev cat files/ui-preview/02-home.png > app/build/outputs/ui-preview/light/02-home.png
+            adb exec-out run-as com.bydassistantng.dev cat files/ui-preview/03-assistant-settings.png > app/build/outputs/ui-preview/light/03-assistant-settings.png
+            adb exec-out run-as com.bydassistantng.dev cat files/ui-preview/04-api-formats.png > app/build/outputs/ui-preview/light/04-api-formats.png
+            adb exec-out run-as com.bydassistantng.dev cat files/ui-preview/05-api-settings.png > app/build/outputs/ui-preview/light/05-api-settings.png
+            adb shell cmd uimode night yes
+            adb shell pm clear com.bydassistantng.dev
+            adb shell am instrument -w -r com.bydassistantng.dev.test/androidx.test.runner.AndroidJUnitRunner > ui-instrumentation-dark.log
+            grep -q 'OK (' ui-instrumentation-dark.log || { cat ui-instrumentation-dark.log; exit 1; }
+            cat ui-instrumentation-dark.log
+            adb exec-out run-as com.bydassistantng.dev cat files/ui-preview/01-onboarding.png > app/build/outputs/ui-preview/dark/01-onboarding.png
+            adb exec-out run-as com.bydassistantng.dev cat files/ui-preview/02-home.png > app/build/outputs/ui-preview/dark/02-home.png
+            adb exec-out run-as com.bydassistantng.dev cat files/ui-preview/03-assistant-settings.png > app/build/outputs/ui-preview/dark/03-assistant-settings.png
+            adb exec-out run-as com.bydassistantng.dev cat files/ui-preview/04-api-formats.png > app/build/outputs/ui-preview/dark/04-api-formats.png
+            adb exec-out run-as com.bydassistantng.dev cat files/ui-preview/05-api-settings.png > app/build/outputs/ui-preview/dark/05-api-settings.png
+            printf '%s\n' '# Chinese UI preview' '' 'Real screenshots from the ARM64 app on a 12.8-inch-equivalent landscape tablet (2560x1800, 240 dpi), Android 15.' 'The preview build uses no API credentials and makes no assistant or vehicle-control requests.' '' 'light/ — system light theme' 'dark/ — system night mode' '' '- 01-onboarding.png — first-run setup in Simplified Chinese' '- 02-home.png — app home screen' '- 03-assistant-settings.png — assistant preferences' '- 04-api-formats.png — supported provider formats' '- 05-api-settings.png — API endpoint configuration' > app/build/outputs/ui-preview/README.md
 
       - name: Upload screenshots and test report
         id: upload-preview
@@ -83,7 +93,7 @@ jobs:
           name: chinese-ui-preview
           path: |
             app/build/outputs/ui-preview/
-            ui-instrumentation.log
+            ui-instrumentation*.log
           if-no-files-found: warn
           retention-days: 14
 
@@ -93,9 +103,9 @@ jobs:
           PREVIEW_ARTIFACT_URL: ${{ steps.upload-preview.outputs.artifact-url }}
         run: |
           {
-            echo '### 中文界面实际截图'
+            echo '### 中文界面实际截图（日间 + 夜间）'
             echo
-            echo "\`01-onboarding.png\` · \`02-home.png\` · \`03-assistant-settings.png\` · \`04-api-formats.png\` · \`05-api-settings.png\`"
+            echo '`light/` 为日间主题，`dark/` 为系统夜间模式，各含 5 张 2560×1800 横屏截图。'
             echo
             echo "[下载中文界面截图（Actions Artifact）]($PREVIEW_ARTIFACT_URL)"
           } >> "$GITHUB_STEP_SUMMARY"
