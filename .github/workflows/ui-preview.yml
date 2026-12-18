@@ -56,7 +56,13 @@ jobs:
           # The runner executes each line as a separate sh -c command, so keep every command on one line.
           script: |
             adb shell settings put global hide_error_dialogs 1
-            ./gradlew connectedDebugAndroidTest --no-daemon
+            ./gradlew assembleDebug assembleDebugAndroidTest --no-daemon
+            adb install -r -t "$(find app/build/outputs/apk/debug -maxdepth 1 -name '*.apk' -print -quit)"
+            adb install -r -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+            adb shell pm clear com.bydassistantng.dev
+            adb shell am instrument -w -r com.bydassistantng.dev.test/androidx.test.runner.AndroidJUnitRunner > ui-instrumentation.log
+            grep -q 'OK (' ui-instrumentation.log || { cat ui-instrumentation.log; exit 1; }
+            cat ui-instrumentation.log
             mkdir -p app/build/outputs/ui-preview
             adb exec-out run-as com.bydassistantng.dev cat files/ui-preview/01-onboarding.png > app/build/outputs/ui-preview/01-onboarding.png
             adb exec-out run-as com.bydassistantng.dev cat files/ui-preview/02-home.png > app/build/outputs/ui-preview/02-home.png
@@ -73,7 +79,7 @@ jobs:
           name: chinese-ui-preview
           path: |
             app/build/outputs/ui-preview/
-            app/build/reports/androidTests/connected/
+            ui-instrumentation.log
           if-no-files-found: warn
           retention-days: 14
 
