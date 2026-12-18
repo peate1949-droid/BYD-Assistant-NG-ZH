@@ -32,7 +32,7 @@
 > This is an independent community project, not affiliated with, endorsed by or supported by BYD, Google, OpenAI or Volcano Engine. Names and trademarks such as “BYD”, “DiLink”, “Gemini”, “OpenAI” and “Doubao” belong to their respective owners.
 > Use it at your own risk, and read [Safety & Limitations](#safety--limitations) before enabling vehicle control.
 
-> 🙏 Originally forked from [Assistant](https://github.com/kangrio/Assistant) by [@kangrio](https://github.com/kangrio); the original licence notice is kept in [NOTICE.md](NOTICE.md). This version has since been heavily rewritten and localized.
+> 🙏 Originally forked from [Assistant](https://github.com/kangrio/Assistant) by [@kangrio](https://github.com/kangrio), and based on upstream [BYD Assistant NG](https://github.com/3freet/BYD-Assistant-NG) by [jkabuaufa-tech](https://github.com/jkabuaufa-tech) and [3freet](https://github.com/3freet); the original licence notice is kept in [NOTICE.md](NOTICE.md). This version has since been heavily rewritten and localized.
 
 ---
 
@@ -236,6 +236,7 @@ Before contributing, read [CONTRIBUTING.md](CONTRIBUTING.md); for vehicle intern
 ## 🙏 Acknowledgements & Licence
 
 - Originally forked from [Assistant](https://github.com/kangrio/Assistant) by [@kangrio](https://github.com/kangrio); the original copyright and licence notice is in [NOTICE.md](NOTICE.md).
+- Upstream [BYD Assistant NG](https://github.com/3freet/BYD-Assistant-NG) by [jkabuaufa-tech](https://github.com/jkabuaufa-tech) and [3freet](https://github.com/3freet) — thank you for your open-source work.
 - This project is licensed under the **GNU General Public License v3** — see [LICENSE](LICENSE).
 - This project is not affiliated with BYD, Google, OpenAI or Volcano Engine; all related names and trademarks belong to their owners.
 
