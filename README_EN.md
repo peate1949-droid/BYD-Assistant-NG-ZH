@@ -39,12 +39,15 @@
 <a id="screenshots"></a>
 ## 📸 Screenshots
 
-| English | العربية (right-to-left) |
+| Light theme | Night mode |
 | --- | --- |
-| ![Home, English](docs/images/home-en.png) | ![Home, Arabic](docs/images/home-ar.png) |
-| ![Settings, English](docs/images/settings-en.png) | ![Settings, Arabic](docs/images/settings-ar.png) |
+| ![First-run setup in Simplified Chinese, light theme](docs/images/zh-CN/light/01-onboarding.png) | ![First-run setup in Simplified Chinese, night mode](docs/images/zh-CN/dark/01-onboarding.png) |
+| ![Home in Simplified Chinese, light theme](docs/images/zh-CN/light/02-home.png) | ![Home in Simplified Chinese, night mode](docs/images/zh-CN/dark/02-home.png) |
+| ![Assistant settings in Simplified Chinese, light theme](docs/images/zh-CN/light/03-assistant-settings.png) | ![Assistant settings in Simplified Chinese, night mode](docs/images/zh-CN/dark/03-assistant-settings.png) |
+| ![API format selection in Simplified Chinese, light theme](docs/images/zh-CN/light/04-api-formats.png) | ![API format selection in Simplified Chinese, night mode](docs/images/zh-CN/dark/04-api-formats.png) |
+| ![API configuration in Simplified Chinese, light theme](docs/images/zh-CN/light/05-api-settings.png) | ![API configuration in Simplified Chinese, night mode](docs/images/zh-CN/dark/05-api-settings.png) |
 
-> Screenshots above show the English and Arabic UI. The interface can be switched to Simplified Chinese in *Settings → Assistant → App language*.
+> These are real screenshots of the Simplified Chinese UI in a landscape 12.8-inch-equivalent tablet viewport (2560 × 1800). Night mode follows the system dark theme; the UI language can be changed in *Settings → Assistant → App language*.
 
 ---
 

@@ -3,7 +3,7 @@
 </p>
 
 <h1 align="center">BYD Assistant NG 中文版</h1>
-<p align="center"><b>面向比亚迪 BYD DiLink 车机的免手语音助手</b></p>
+<p align="center"><b>面向比亚迪 BYD DiLink 车机的免提语音助手</b></p>
 <p align="center">
   <b><a href="README.md">简体中文</a></b> •
   <a href="README_EN.md">English</a> •
@@ -39,14 +39,17 @@
 <a id="界面预览"></a>
 ## 📸 界面预览
 
-| English | العربية（从右到左） |
+| 日间模式 | 夜间模式 |
 | --- | --- |
-| ![首页，英文](docs/images/home-en.png) | ![首页，阿拉伯语](docs/images/home-ar.png) |
-| ![设置，英文](docs/images/settings-en.png) | ![设置，阿拉伯语](docs/images/settings-ar.png) |
+| ![首次引导，日间模式](docs/images/zh-CN/light/01-onboarding.png) | ![首次引导，夜间模式](docs/images/zh-CN/dark/01-onboarding.png) |
+| ![首页，日间模式](docs/images/zh-CN/light/02-home.png) | ![首页，夜间模式](docs/images/zh-CN/dark/02-home.png) |
+| ![助手设置，日间模式](docs/images/zh-CN/light/03-assistant-settings.png) | ![助手设置，夜间模式](docs/images/zh-CN/dark/03-assistant-settings.png) |
+| ![API 格式选择，日间模式](docs/images/zh-CN/light/04-api-formats.png) | ![API 格式选择，夜间模式](docs/images/zh-CN/dark/04-api-formats.png) |
+| ![API 配置，日间模式](docs/images/zh-CN/light/05-api-settings.png) | ![API 配置，夜间模式](docs/images/zh-CN/dark/05-api-settings.png) |
 
-> 以上为英文/阿拉伯语界面示例；应用内可在“设置 → 助手 → 应用语言”切换为 **简体中文**。
+> 以上为应用实际运行的简体中文界面截图，按 **12.8 英寸等效平板横屏**（2560 × 1800）显示；夜间模式跟随系统深色主题。可在“设置 → 助手 → 应用语言”切换界面语言。
 >
-> **在 GitHub Actions 查看实际中文界面：**打开 [UI preview 工作流](https://github.com/peate1949-droid/BYD-Assistant-NG-ZH/actions/workflows/ui-preview.yml)，点击 **Run workflow**。运行完成后下载 `chinese-ui-preview` artifact，即可查看首次引导、首页、助手设置和 API 配置截图。该预览在 Android 模拟器中启动并操作真实应用，不需要 API 密钥，也不会调用车辆控制。
+> **在 GitHub Actions 查看实际中文界面：**打开 [UI preview 工作流](https://github.com/peate1949-droid/BYD-Assistant-NG-ZH/actions/workflows/ui-preview.yml)，点击 **Run workflow**。运行完成后下载 `chinese-ui-preview` artifact，即可查看 `light/` 和 `dark/` 两套首次引导、首页、助手设置及 API 配置截图。预览在 Android 模拟器中启动并操作真实应用，不需要 API 密钥，也不会调用车辆控制。
 
 ---
 
