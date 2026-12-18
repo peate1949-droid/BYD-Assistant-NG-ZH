@@ -49,13 +49,17 @@ jobs:
           api-level: 35
           arch: x86_64
           target: google_apis
-          profile: pixel_5
+          # Pixel C's 2560x1800 landscape display at 240 dpi is ~12.8 inches (245 ppi equivalent).
+          profile: pixel_c
           force-avd-creation: false
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot-load -no-snapshot-save -camera-back none -camera-front none
           # The runner executes each line as a separate sh -c command, so keep every command on one line.
           script: |
             adb shell settings put global hide_error_dialogs 1
+            adb shell wm density 240
+            adb shell settings put system accelerometer_rotation 0
+            adb shell settings put system user_rotation 0
             ./gradlew assembleDebug assembleDebugAndroidTest --no-daemon
             adb install -r -t "$(find app/build/outputs/apk/debug -maxdepth 1 -name '*.apk' -print -quit)"
             adb install -r -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
@@ -69,7 +73,7 @@ jobs:
             adb exec-out run-as com.bydassistantng.dev cat files/ui-preview/03-assistant-settings.png > app/build/outputs/ui-preview/03-assistant-settings.png
             adb exec-out run-as com.bydassistantng.dev cat files/ui-preview/04-api-formats.png > app/build/outputs/ui-preview/04-api-formats.png
             adb exec-out run-as com.bydassistantng.dev cat files/ui-preview/05-api-settings.png > app/build/outputs/ui-preview/05-api-settings.png
-            printf '%s\n' '# Chinese UI preview' '' 'Real screenshots from the ARM64 app running in an Android 15 emulator.' 'The preview build uses no API credentials and makes no assistant or vehicle-control requests.' '' '- 01-onboarding.png — first-run setup in Simplified Chinese' '- 02-home.png — app home screen' '- 03-assistant-settings.png — assistant preferences' '- 04-api-formats.png — supported provider formats' '- 05-api-settings.png — API endpoint configuration' > app/build/outputs/ui-preview/README.md
+            printf '%s\n' '# Chinese UI preview' '' 'Real screenshots from the ARM64 app on a 12.8-inch-equivalent landscape tablet (2560x1800, 240 dpi), Android 15.' 'The preview build uses no API credentials and makes no assistant or vehicle-control requests.' '' '- 01-onboarding.png — first-run setup in Simplified Chinese' '- 02-home.png — app home screen' '- 03-assistant-settings.png — assistant preferences' '- 04-api-formats.png — supported provider formats' '- 05-api-settings.png — API endpoint configuration' > app/build/outputs/ui-preview/README.md
 
       - name: Upload screenshots and test report
         id: upload-preview
