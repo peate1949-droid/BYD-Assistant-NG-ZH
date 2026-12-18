@@ -74,6 +74,8 @@ jobs:
             adb exec-out run-as com.bydassistantng.dev cat files/ui-preview/04-api-formats.png > app/build/outputs/ui-preview/light/04-api-formats.png
             adb exec-out run-as com.bydassistantng.dev cat files/ui-preview/05-api-settings.png > app/build/outputs/ui-preview/light/05-api-settings.png
             adb shell cmd uimode night yes
+            adb shell am force-stop com.google.android.apps.nexuslauncher
+            adb shell settings put global hide_error_dialogs 1
             adb shell pm clear com.bydassistantng.dev
             adb shell am instrument -w -r com.bydassistantng.dev.test/androidx.test.runner.AndroidJUnitRunner > ui-instrumentation-dark.log
             grep -q 'OK (' ui-instrumentation-dark.log || { cat ui-instrumentation-dark.log; exit 1; }
