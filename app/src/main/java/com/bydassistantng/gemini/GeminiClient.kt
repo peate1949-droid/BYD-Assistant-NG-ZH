@@ -18,7 +18,6 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 private const val TAG = "GeminiClient"
-private const val BASE_URL = "https://generativelanguage.googleapis.com/v1beta/models"
 private val JSON_MEDIA_TYPE = "application/json".toMediaType()
 
 // 429 (rate limited) and 503 (model overloaded) are the two statuses Gemini itself documents as
@@ -75,10 +74,10 @@ class GeminiClient @Inject constructor() {
         .writeTimeout(30, TimeUnit.SECONDS)
         .build()
 
-    suspend fun generateContent(apiKey: String, model: String, request: GeminiRequest): GeminiResult {
+    suspend fun generateContent(apiKey: String, baseUrl: String, model: String, request: GeminiRequest): GeminiResult {
         var attempt = 0
         while (true) {
-            val (result, httpCode) = attemptGenerateContent(apiKey, model, request)
+            val (result, httpCode) = attemptGenerateContent(apiKey, baseUrl, model, request)
             val shouldRetry = httpCode in RETRYABLE_HTTP_CODES && attempt < MAX_RETRIES
             if (!shouldRetry) return result
 
@@ -91,11 +90,16 @@ class GeminiClient @Inject constructor() {
 
     /** @return the result plus the raw HTTP status code (0 if the request never got a response at
      * all, e.g. a network error) so the retry loop can decide without re-deriving it from [GeminiError]. */
-    private suspend fun attemptGenerateContent(apiKey: String, model: String, request: GeminiRequest): Pair<GeminiResult, Int> =
+    private suspend fun attemptGenerateContent(
+        apiKey: String,
+        baseUrl: String,
+        model: String,
+        request: GeminiRequest,
+    ): Pair<GeminiResult, Int> =
         withContext(Dispatchers.IO) {
             val bodyJson = json.encodeToString(GeminiRequest.serializer(), request)
             val httpRequest = Request.Builder()
-                .url("$BASE_URL/$model:generateContent")
+                .url(ApiEndpoint.generateContentUrl(baseUrl, model))
                 .addHeader("x-goog-api-key", apiKey)
                 .post(bodyJson.toRequestBody(JSON_MEDIA_TYPE))
                 .build()

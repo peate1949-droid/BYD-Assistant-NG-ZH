@@ -146,9 +146,6 @@ private const val FIRST_RESPONSE_TIMEOUT_MS = 5_000L
 // listening again forever.
 private const val MAX_UNANSWERED_TURNS = 2
 
-// After the server refuses a session because of web search, how long before search is tried again.
-private const val SEARCH_RETRY_AFTER_MS = 30 * 60_000L
-
 // A barge-in sends the server what was heard just before it was detected, so the first words of the
 // interruption aren't lost: 50ms chunks. It has to cover the ~250ms the detector needs to be sure PLUS the
 // few hundred ms of the check below, so 16 = 0.8s.
@@ -206,7 +203,8 @@ private const val INTERRUPTED_TURN_COMPLETE_WINDOW_MS = 1_500L
  */
 @Singleton
 class LiveConversationController @Inject constructor(
-    private val liveClient: GeminiLiveClient,
+    private val geminiLiveClient: GeminiLiveClient,
+    private val doubaoLiveClient: DoubaoRealtimeClient,
     private val recorder: LivePcmRecorder,
     private val player: LivePcmPlayer,
     private val earcons: Earcons,
@@ -221,6 +219,11 @@ class LiveConversationController @Inject constructor(
 ) {
     private val driveModeSwitch: DriveModeSwitch? = driveModes.orElse(null)
     private val driveModeRepeats = DriveModeRepeatGuard()
+
+    /** Which realtime WebSocket protocol the current session uses (set before it is opened). */
+    private var sessionFormat = ApiFormat.GEMINI
+    private val liveClient: RealtimeVoiceClient
+        get() = if (sessionFormat == ApiFormat.DOUBAO) doubaoLiveClient else geminiLiveClient
 
     // The opt-in car features, as switched in Advanced settings when this conversation started (both off by default).
     private var exteriorSpeakerForSession = false
@@ -241,7 +244,7 @@ class LiveConversationController @Inject constructor(
     private var dialectForSession = ArabicDialect.MATCH
     private var webSearchForSession = false
     private var voiceForSession: String? = null
-    private var searchBlockedUntilMs = 0L
+    private var modelForSession = MODEL
 
     /** Why the last [start] returned false, and what to tell the user about it (in their language). */
     @Volatile var lastStartFailure = StartFailure.NONE
@@ -253,6 +256,7 @@ class LiveConversationController @Inject constructor(
 
     // Kept so a session the server dropped between turns can be re-opened transparently.
     private var sessionApiKey: String? = null
+    private var sessionApiBaseUrl: String? = null
     private var sessionInstruction: GeminiContent? = null
     private var sessionTools: List<GeminiTool>? = null
 
@@ -375,11 +379,14 @@ class LiveConversationController @Inject constructor(
 
     private fun keepConnectionWarm() {
         keepWarmJob?.cancel()
-        liveClient.preconnect()
         keepWarmJob = scope.launch {
+            if (preferencesRepository.apiFormat.first() != ApiFormat.GEMINI) return@launch
+            geminiLiveClient.preconnect(preferencesRepository.apiBaseUrl.first())
             repeat(KEEP_WARM_REFRESHES) {
                 delay(KEEP_WARM_INTERVAL_MS)
-                if (!conversationActive) liveClient.preconnect()
+                if (!conversationActive && preferencesRepository.apiFormat.first() == ApiFormat.GEMINI) {
+                    geminiLiveClient.preconnect(preferencesRepository.apiBaseUrl.first())
+                }
             }
         }
     }
@@ -430,6 +437,8 @@ class LiveConversationController @Inject constructor(
             lastStartMessage = AppLanguage.string(context, UserMessages.NO_API_KEY)
             return false
         }
+        sessionFormat = preferencesRepository.apiFormat.first()
+        val apiBaseUrl = preferencesRepository.apiBaseUrl.first()
 
         loadSessionSettings(forGreeting = opening != null)
         bargeInEnabled = preferencesRepository.bargeInEnabled.first()
@@ -477,33 +486,23 @@ class LiveConversationController @Inject constructor(
         pendingActions.clear()
 
         sessionApiKey = apiKey
+        sessionApiBaseUrl = apiBaseUrl
         buildSession()
         val settingsMs = SystemClock.elapsedRealtime() - startedAt
 
-        val reuse = ahead != null && liveClient.isOpen && ahead.matches(sessionInstruction, sessionTools, voiceForSession, apiKey) &&
+        val reuse = ahead != null && liveClient.isOpen &&
+            ahead.matches(sessionInstruction, sessionTools, voiceForSession, apiKey, apiBaseUrl, sessionFormat, modelForSession) &&
             SystemClock.elapsedRealtime() - ahead.at <= PREPARED_MAX_MS
         if (ahead != null) {
             AppLogger.log(
                 TAG,
                 if (reuse) "Using the session opened ahead (${SystemClock.elapsedRealtime() - ahead.at}ms ago)"
-                else "The session opened ahead cannot be used (${ahead.whyNot(liveClient.isOpen, sessionInstruction, sessionTools, voiceForSession, apiKey)}) — opening a new one",
+                else "The session opened ahead cannot be used (${ahead.whyNot(liveClient.isOpen, sessionInstruction, sessionTools, voiceForSession, apiKey, apiBaseUrl, sessionFormat, modelForSession)}) — opening a new one",
             )
         }
         var opened = reuse || openSession()
         val connectedMs = SystemClock.elapsedRealtime() - startedAt - settingsMs
-        // A server that turns the setup down must not leave the user with no assistant at all. The extras are
-        // dropped one at a time, search first, so the log says which one it was: "exceeded your current quota"
-        // came back for a key that cannot use Google Search while everything else on it worked.
-        if (!opened && serverRefusedSetup() && webSearchForSession) {
-            AppLogger.log(TAG, "The server refused the session with web search on (${liveClient.lastSetupFailure}) — retrying without it")
-            webSearchForSession = false
-            buildSession()
-            opened = openSession()
-            if (opened) {
-                searchBlockedUntilMs = SystemClock.elapsedRealtime() + SEARCH_RETRY_AFTER_MS
-                AppLogger.log(TAG, "It works without web search, so the server is refusing search for this key (quota or billing?) — skipping it for ${SEARCH_RETRY_AFTER_MS / 60_000} minutes")
-            }
-        }
+        // A server that turns the setup down must not leave the user with no assistant at all: retry without the custom voice.
         if (!opened && serverRefusedSetup() && voiceForSession != null) {
             AppLogger.log(TAG, "The server refused the session (${liveClient.lastSetupFailure}) — retrying without the custom voice")
             voiceForSession = null
@@ -558,10 +557,14 @@ class LiveConversationController @Inject constructor(
         AppLogger.log(TAG, "Reply language: $languageForSession")
         vehicleControlEnabledForSession = preferencesRepository.vehicleControlEnabled.first()
         dialectForSession = preferencesRepository.arabicDialect.first()
-        // Off while a recent session showed the server refusing it (see [searchBlockedUntilMs]).
         webSearchSwitchOnForSession = preferencesRepository.webSearchEnabled.first()
-        webSearchForSession = webSearchSwitchOnForSession && SystemClock.elapsedRealtime() >= searchBlockedUntilMs
-        voiceForSession = AssistantVoices.valid(preferencesRepository.assistantVoice.first())
+        webSearchForSession = webSearchSwitchOnForSession
+        voiceForSession = if (sessionFormat == ApiFormat.DOUBAO) {
+            preferencesRepository.doubaoVoice.first()
+        } else {
+            AssistantVoices.valid(preferencesRepository.assistantVoice.first())
+        }
+        modelForSession = if (sessionFormat == ApiFormat.DOUBAO) preferencesRepository.apiModel.first() else MODEL
         longTermForSession = preferencesRepository.longTermMemoryEnabled.first()
         shortTermForSession = preferencesRepository.shortTermMemoryEnabled.first()
         exteriorSpeakerForSession = preferencesRepository.exteriorSpeakerEnabled.first()
@@ -587,16 +590,39 @@ class LiveConversationController @Inject constructor(
         val tools: List<GeminiTool>?,
         val voice: String?,
         val apiKey: String,
+        val apiBaseUrl: String,
+        val format: ApiFormat,
+        val model: String,
         val at: Long,
     ) {
-        fun matches(instruction: GeminiContent?, tools: List<GeminiTool>?, voice: String?, apiKey: String) =
-            this.instruction == instruction && this.tools == tools && this.voice == voice && this.apiKey == apiKey
+        fun matches(
+            instruction: GeminiContent?,
+            tools: List<GeminiTool>?,
+            voice: String?,
+            apiKey: String,
+            apiBaseUrl: String,
+            format: ApiFormat,
+            model: String,
+        ) = this.instruction == instruction && this.tools == tools && this.voice == voice && this.apiKey == apiKey &&
+            this.apiBaseUrl == apiBaseUrl && this.format == format && this.model == model
 
         /** For the log: what stops this session being used, or null if nothing does. */
-        fun whyNot(open: Boolean, instruction: GeminiContent?, tools: List<GeminiTool>?, voice: String?, apiKey: String): String? = when {
+        fun whyNot(
+            open: Boolean,
+            instruction: GeminiContent?,
+            tools: List<GeminiTool>?,
+            voice: String?,
+            apiKey: String,
+            apiBaseUrl: String,
+            format: ApiFormat,
+            model: String,
+        ): String? = when {
             !open -> "the server closed it"
             SystemClock.elapsedRealtime() - at > PREPARED_MAX_MS -> "it is too old"
             this.apiKey != apiKey -> "the key changed"
+            this.apiBaseUrl != apiBaseUrl -> "the address changed"
+            this.format != format -> "the API format changed"
+            this.model != model -> "the model changed"
             this.instruction != instruction -> "the instructions changed"
             this.tools != tools -> "the tools changed"
             this.voice != voice -> "the voice changed"
@@ -615,6 +641,7 @@ class LiveConversationController @Inject constructor(
      */
     suspend fun prepare() {
         if (conversationActive || prepared != null) return
+        if (preferencesRepository.apiFormat.first() == ApiFormat.OPENAI) return
         prepareJob?.let { if (it.isActive) return it.join() }
         val job = scope.launch { prepareNow() }
         prepareJob = job
@@ -624,9 +651,12 @@ class LiveConversationController @Inject constructor(
     private suspend fun prepareNow() {
         val apiKey = secureCredentials.getApiKey()
         if (apiKey.isNullOrBlank()) return
+        sessionFormat = preferencesRepository.apiFormat.first()
+        val apiBaseUrl = preferencesRepository.apiBaseUrl.first()
         val startedAt = SystemClock.elapsedRealtime()
         loadSessionSettings(forGreeting = true)
         sessionApiKey = apiKey
+        sessionApiBaseUrl = apiBaseUrl
         buildSession()
         // No conversation yet: whatever the session says before one starts is for nobody.
         onStatus = null
@@ -637,7 +667,7 @@ class LiveConversationController @Inject constructor(
             liveClient.close()
             return
         }
-        prepared = Prepared(sessionInstruction, sessionTools, voiceForSession, apiKey, SystemClock.elapsedRealtime())
+        prepared = Prepared(sessionInstruction, sessionTools, voiceForSession, apiKey, apiBaseUrl, sessionFormat, modelForSession, SystemClock.elapsedRealtime())
         AppLogger.log(TAG, "Opened the session ahead of the greeting in ${SystemClock.elapsedRealtime() - startedAt}ms")
     }
 
@@ -836,7 +866,8 @@ class LiveConversationController @Inject constructor(
     /** Opens (or re-opens) the WebSocket and starts listening to its events. */
     private suspend fun openSession(): Boolean {
         val apiKey = sessionApiKey ?: return false
-        val ready = liveClient.connectAndSetup(apiKey, MODEL, sessionInstruction ?: return false, sessionTools, voiceForSession, SETUP_TIMEOUT_MS)
+        val apiBaseUrl = sessionApiBaseUrl ?: ApiEndpoint.DEFAULT_GEMINI_BASE_URL
+        val ready = liveClient.connectAndSetup(apiKey, apiBaseUrl, modelForSession, sessionInstruction ?: return false, sessionTools, voiceForSession, SETUP_TIMEOUT_MS)
         if (!ready) return false
         eventJob?.cancel()
         eventJob = scope.launch {
@@ -873,6 +904,7 @@ class LiveConversationController @Inject constructor(
         quietEnd = false
         levelGate.beginTurn()
         gate = Gate.OPEN
+        liveClient.setInputMuted(false)
         earcons.play(Earcon.LISTENING)
         armListenTimeouts(afterBargeIn = false)
     }
@@ -1090,6 +1122,7 @@ class LiveConversationController @Inject constructor(
                 releaseHeldSpeech("waited ${HOLD_MAX_MS}ms")
             }
         } else {
+            liveClient.setInputMuted(false)
             heard.forEach { liveClient.sendAudioChunk(it) }
         }
         endpointer = newEndpointer().also { it.beginMidSpeech(bargeInDetector.ambient) }
@@ -1097,6 +1130,7 @@ class LiveConversationController @Inject constructor(
         turnCompleted = false
         responseTimeoutMs = BARGE_IN_RESPONSE_TIMEOUT_MS
         gate = Gate.OPEN
+        liveClient.setInputMuted(false)
         armListenTimeouts(afterBargeIn = true)
         scope.launch { onStatus?.invoke(TurnStatus.Listening) }
     }
@@ -1111,6 +1145,7 @@ class LiveConversationController @Inject constructor(
         if (!utteranceHold.isHolding) return
         holdJob?.cancel()
         discardReply = false
+        liveClient.setInputMuted(false)
         val chunks = utteranceHold.release { liveClient.sendAudioChunk(it) }
         if (gate == Gate.SILENT) {
             repeat(SILENCE_TAIL_CHUNKS) { liveClient.sendAudioChunk(ByteArray(SILENCE_CHUNK_BYTES)) }
@@ -1201,6 +1236,7 @@ class LiveConversationController @Inject constructor(
      * or why nothing was sent (moving, no link to the car).
      */
     private suspend fun setDriveMode(call: GeminiFunctionCall, report: suspend (TurnStatus) -> Unit): JsonObject {
+        if (!DriveModeControl.REQUESTS_ENABLED) return SwitchedOffFeatures.unavailableAnswer(SwitchableFeature.DRIVE_MODES)
         // Whichever route the car has to the drive mode, the answer to a feature that is off is the same: where to switch it on.
         val switch = driveModeSwitch ?: return SwitchedOffFeatures.unavailableAnswer(SwitchableFeature.DRIVE_MODES)
         if (!vehicleControlEnabledForSession) return switchedOffAnswer(SwitchableFeature.VEHICLE_CONTROL)
@@ -1410,6 +1446,7 @@ class LiveConversationController @Inject constructor(
             AppLogger.log(TAG, "Server is answering — mic audio stays local (${endpointer.summary()})")
             listenCapJob?.cancel()
             gate = Gate.BLOCKED
+            liveClient.setInputMuted(true)
             synchronized(preRoll) { preRoll.clear() }
         }
         // The first sound of a reply starts a fresh echo calibration.

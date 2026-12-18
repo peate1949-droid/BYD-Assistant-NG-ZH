@@ -18,6 +18,13 @@ package com.bydassistantng.vehicle
  * and the car answers by moving `SETTING_TARGET_DRIVING_MODE` to the same number within ~0.25 s.
  */
 internal object DriveModeControl {
+    /**
+     * Drive mode requests are hard-disabled by default, with the same restriction as engine commands: the tool is not
+     * declared to the model, the setting is not offered, and the helper refuses the command. Kept as a named switch so
+     * it is one deliberate decision, not an accidental opt-in.
+     */
+    const val REQUESTS_ENABLED = false
+
     /** The car's Setting device, the same one the other settings use. */
     const val DEVICE_TYPE = 1023
 

@@ -14,9 +14,10 @@ import com.bydassistantng.audio.Earcon
 import com.bydassistantng.audio.Earcons
 import com.bydassistantng.audio.LiveBroadcast
 import com.bydassistantng.audio.VoiceSpeaker
-import com.bydassistantng.audio.TextToSpeechEngine
+import com.bydassistantng.audio.ReplySpeaker
 import com.bydassistantng.data.CoreFeatures
 import com.bydassistantng.data.PreferencesRepository
+import com.bydassistantng.gemini.ApiFormat
 import com.bydassistantng.gemini.ConversationController
 import com.bydassistantng.gemini.LiveConversationController
 import com.bydassistantng.gemini.StartFailure
@@ -85,7 +86,7 @@ class WheelKeyService : AccessibilityService(), GreetingHost {
     @Inject lateinit var audioRecorder: AudioRecorder
     @Inject lateinit var conversationController: ConversationController
     @Inject lateinit var liveConversationController: LiveConversationController
-    @Inject lateinit var ttsEngine: TextToSpeechEngine
+    @Inject lateinit var replySpeaker: ReplySpeaker
     @Inject lateinit var earcons: Earcons
     @Inject lateinit var liveBroadcast: LiveBroadcast
     @Inject lateinit var carLink: ShellHelperVehicleController
@@ -213,6 +214,10 @@ class WheelKeyService : AccessibilityService(), GreetingHost {
             return@withContext GreetResult.NO
         }
         if (!preferencesRepository.onboardingCompleted.first()) return@withContext GreetResult.NO
+        if (preferencesRepository.apiFormat.first() == ApiFormat.OPENAI) {
+            AppLogger.log(TAG, "Greeting skipped: the OpenAI-format pipeline has no live session for it")
+            return@withContext GreetResult.NO
+        }
         banner.show(BannerMode.CONNECTING)
         // Registered as the turn being started, so a press while it connects is ignored as for any other start.
         val start = scope.async { liveConversationController.start(opening, speaker) { status -> handleStatus(status) } }
@@ -435,31 +440,40 @@ class WheelKeyService : AccessibilityService(), GreetingHost {
                 return@launch
             }
 
-            val liveStarted = liveConversationController.start { status -> handleStatus(status) }
-            if (liveStarted) {
-                // The Live controller plays the listening tone itself (and the others).
-                banner.show(BannerMode.LISTENING)
-                return@launch
-            }
+            val format = preferencesRepository.apiFormat.first()
+            if (format != ApiFormat.OPENAI) {
+                val liveStarted = liveConversationController.start { status -> handleStatus(status) }
+                if (liveStarted) {
+                    // The Live controller plays the listening tone itself (and the others).
+                    banner.show(BannerMode.LISTENING)
+                    return@launch
+                }
 
-            // Some failures have an answer the classic pipeline can't improve on — it needs the same
-            // internet and key, and would first record 15 seconds of the user talking before saying so.
-            val failure = liveConversationController.lastStartFailure
-            if (failure != StartFailure.OTHER && failure != StartFailure.NONE) {
-                AppLogger.log(TAG, "Live unavailable ($failure) — telling the user instead of falling back")
-                signalFailure(liveConversationController.lastStartMessage, offline = failure == StartFailure.NO_NETWORK)
-                return@launch
-            }
+                // Some failures have an answer the classic pipeline can't improve on — it needs the same
+                // internet and key, and would first record 15 seconds of the user talking before saying so.
+                val failure = liveConversationController.lastStartFailure
+                if (failure != StartFailure.OTHER && failure != StartFailure.NONE) {
+                    AppLogger.log(TAG, "Live unavailable ($failure) — telling the user instead of falling back")
+                    signalFailure(liveConversationController.lastStartMessage, offline = failure == StartFailure.NO_NETWORK)
+                    return@launch
+                }
+                if (format == ApiFormat.DOUBAO) {
+                    AppLogger.log(TAG, "Doubao realtime unavailable — no classic REST fallback for this format")
+                    signalFailure(liveConversationController.lastStartMessage.ifBlank { text(R.string.fail_generic) })
+                    return@launch
+                }
 
-            // The older mode answers in text, which is only heard through the platform's speech engine. A unit without one (this
-            // head unit has none) would record the driver for several seconds and then say nothing: say it could not connect.
-            if (!ttsEngine.canSpeak()) {
-                AppLogger.log(TAG, "Live unavailable ($failure) and this unit cannot speak a text — telling the driver instead of recording")
-                signalFailure(liveConversationController.lastStartMessage)
-                return@launch
+                // The older mode answers in text, which is only heard through the platform's speech engine (or, for
+                // the OpenAI format, its speech endpoint). A unit that can speak neither would record the driver and say nothing.
+                if (!replySpeaker.canSpeak()) {
+                    AppLogger.log(TAG, "Live unavailable ($failure) and this unit cannot speak a text — telling the driver instead of recording")
+                    signalFailure(liveConversationController.lastStartMessage)
+                    return@launch
+                }
+                AppLogger.log(TAG, "Live unavailable this turn, falling back to the classic pipeline")
+            } else {
+                AppLogger.log(TAG, "OpenAI-format API: using the classic pipeline")
             }
-
-            AppLogger.log(TAG, "Live unavailable this turn, falling back to the classic pipeline")
             val file = audioRecorder.start(onMaxDurationReached = { onTriggerPressed() }, onSilenceDetected = { onTriggerPressed() })
             if (file == null) {
                 signalFailure(text(R.string.err_cant_record))
@@ -487,7 +501,7 @@ class WheelKeyService : AccessibilityService(), GreetingHost {
             handler.postDelayed({ banner.hide() }, CLASSIC_ANSWER_SHOWN_MS)
             // The classic path only ever gets text back — Live produces real audio output itself,
             // so only this fallback path still needs a local TTS call.
-            toSpeak?.let { ttsEngine.speak(it.text, it.language) }
+            toSpeak?.let { replySpeaker.speak(it.text, it.language) }
         }
     }
 

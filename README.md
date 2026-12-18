@@ -1,261 +1,239 @@
-# BYD Assistant NG
+<p align="center">
+  <b>BYD Assistant NG</b>
+</p>
 
-**English** · [العربية](README.ar.md) · [Русский](README.ru.md) · [Polski](README.pl.md)
+<h1 align="center">BYD Assistant NG 中文版</h1>
+<p align="center"><b>面向比亚迪 BYD DiLink 车机的免手语音助手</b></p>
+<p align="center">
+  <b><a href="README.md">简体中文</a></b> •
+  <a href="README_EN.md">English</a> •
+  <a href="README.ar.md">العربية</a> •
+  <a href="README.ru.md">Русский</a> •
+  <a href="README.pl.md">Polski</a>
+</p>
+<p align="center">
+  <a href="#快速开始">快速开始</a> •
+  <a href="#功能特性">功能特性</a> •
+  <a href="#api-接入">API 接入</a> •
+  <a href="#安全与限制">安全与限制</a> •
+  <a href="#隐私说明">隐私说明</a> •
+  <a href="#项目结构">项目结构</a>
+</p>
 
-A hands-free voice assistant for **BYD DiLink head units**, built on Google's **Gemini Live** API. Press the
-microphone button on the steering wheel, talk naturally in Arabic, Russian, Polish, Indonesian or English, and it can
-answer, navigate, open apps, control the media player, operate the car's comfort controls and — on request — speak
-through the exterior speaker or change the drive mode.
+---
 
-> **Unofficial.** This is an independent, community project. It is not affiliated with, endorsed by or
-> supported by BYD or Google. "BYD", "DiLink" and "Gemini" are trademarks of their respective owners.
-> You use it entirely at your own responsibility — see [Safety](#safety).
+> 💡 **完全免费、开源的比亚迪 DiLink 车机语音助手。**
+> 按下方向盘麦克风按键即可自然对话，支持 **Gemini 兼容 API**、**OpenAI 兼容 API** 和 **豆包实时语音 WebSocket** 三种接入方式；界面与回复均支持简体中文，也保留英文、阿拉伯语、俄语、波兰语和印尼语。
+>
+> **本项目不内置任何 API 密钥或中转服务**：请自行在设置中填写 API 请求地址和对应的 API KEY。所有语音与行车数据默认仅保存在本机，不包含统计或追踪代码。
 
-> Began as a fork of [Assistant](https://github.com/kangrio/Assistant) by [@kangrio](https://github.com/kangrio) — thank you!
+> [!IMPORTANT]
+> **非官方项目声明**
+> 本项目是独立的社区项目，与比亚迪（BYD）、Google、OpenAI 或火山引擎均无关联，也未获得其认可或支持。“BYD”“DiLink”“Gemini”“OpenAI”“豆包”等名称与商标归各自所有者所有。
+> 请自行承担使用风险，尤其在使用车辆控制功能前阅读 [安全与限制](#安全与限制)。
 
-| English | العربية (right-to-left) |
+> 🙏 本项目最初衍生自 [Assistant](https://github.com/kangrio/Assistant)（作者 [@kangrio](https://github.com/kangrio)），原始许可说明保留在 [NOTICE.md](NOTICE.md)。当前版本在此基础上进行了大量重写与本地化增强。
+
+---
+
+<a id="界面预览"></a>
+## 📸 界面预览
+
+| English | العربية（从右到左） |
 | --- | --- |
-| ![Home, English](docs/images/home-en.png) | ![Home, Arabic](docs/images/home-ar.png) |
-| ![Settings, English](docs/images/settings-en.png) | ![Settings, Arabic](docs/images/settings-ar.png) |
+| ![首页，英文](docs/images/home-en.png) | ![首页，阿拉伯语](docs/images/home-ar.png) |
+| ![设置，英文](docs/images/settings-en.png) | ![设置，阿拉伯语](docs/images/settings-ar.png) |
 
-## What it does
+> 以上为英文/阿拉伯语界面示例；应用内可在“设置 → 助手 → 应用语言”切换为 **简体中文**。
 
-- **Natural conversation** with Gemini Live: speak, it answers aloud, and you can talk over it to interrupt.
-- **Steering-wheel button** starts and ends a conversation (an accessibility service that watches that one key).
-  The car's own voice assistant answers the same button, so one press can start both: *Settings* has a button to turn
-  it off (and back on), after a confirmation. Nothing is uninstalled.
-- **Voice channel** (on by default, on cars that have it; *Settings → Voice channel*): the assistant's replies and
-  tones play on the car's own voice stream, with a volume of their own, apart from the music. While a conversation
-  lasts the music is turned down (by half by default; or the car's own dip, paused, or left alone), and the voice
-  follows how loud the cabin is, with a slider to move it up or down. On a car with a driver's headrest speaker the
-  voice can come from that speaker only (*Settings → Sound → Speaker*): the car's headrest sound is put on
-  Interactive and the assistant speaks on the navigation channel (its volume follows the cabin noise, and the
-  navigation volume is put back) while the conversation lasts; the headrest sound goes back as it was after. How and why:
-  [voice-channel.md](docs/byd-internals/voice-channel.md).
-- **Status banner** on screen shows whether the mic is live, the assistant is thinking, or it is speaking.
-- **Tap sound**: every tap in the app ticks with the head unit's own touch sound, like the rest of the car's screens.
-- **Navigation** ("take me to …"), **open any installed app** by name, **close an app you installed** ("close
-  YouTube": it stops completely; the car's own apps and this one are never closed), and **play / pause / next /
-  previous**.
-- **Play something in an app**: "play <song> on Spotify", "a video about <topic> on YouTube", or "put on something
-  moody" and it picks one. It uses Android's standard play-from-search request, so it works with any installed
-  app that supports it; it cannot pick from an app's home screen.
-- **Play your own library** (Spotify and YouTube): "play my favorites" starts your Liked Songs (liked videos on
-  YouTube), "play music from my playlists" starts your most recent playlist, and "play my <name> playlist" (or
-  "my watch later") starts that one.
-- **Web search** through Google Search (optional; needs a paid Gemini plan — see below).
-- **Vehicle control** (on by default; switch it off in Settings): A/C (power, temperature, fan, air direction,
-  air source, ventilation, compressor, auto, defrost), windows (open/close or any position), sunshade,
-  trunk, volume, seat heating / ventilation / massage, steering-wheel heating, the cabin light and the fridge, and
-  from the cabin and dashcam: ambient light colour and brightness, mirror auto-fold and tilt in reverse, media
-  mute, navigation volume and sound staging, and the dashcam ("save this clip", "take a photo", audio on or off).
-  **The sunroof is not supported:** for safety reasons the assistant does not operate it.
-  The full list, with ids and what is verified, is in
-  [vehicle-commands.md](docs/byd-internals/vehicle-commands.md); how the new ones were found is in
-  [cabin-and-dashcam.md](docs/byd-internals/cabin-and-dashcam.md).
-- **Passenger screen** ("open YouTube on the passenger screen", "close it", "turn the passenger screen off"): opens
-  and closes apps on the front-passenger screen, sends it home or back, switches its backlight and sets its
-  brightness ("make the passenger screen brighter", "set it to 40 percent"). Same switch as vehicle control. See [passenger-screen.md](docs/byd-internals/passenger-screen.md).
-- **Volume** ("what's the volume?", "set the volume to 12", "turn it up a bit"): reads and sets the media volume,
-  and relative changes start from the real value. Both run inside the app, so they need neither ADB nor the
-  vehicle-control switch; the tools that reach the car's own systems are the ones that need it.
-- **Air quality** ("how's the air in the car?"): the car's PM2.5 sensors, inside and outside, with the car's own
-  rating. Read-only; same switch as vehicle control.
-- **Outside and inside temperature** ("how hot is it outside?", "how warm is it in the car?"): the outside one is read from
-  the instrument cluster, the inside one from the A/C's cabin sensor (see
-  [cabin-and-dashcam.md](docs/byd-internals/cabin-and-dashcam.md)); same switch as vehicle control.
-- **Tyre pressure** ("how are my tyres?"): reads each wheel's pressure, the car's own low/high and leak warnings
-  and the temperature, and answers in the unit you ask for. Read-only, but it uses the same switch as vehicle
-  control. See [tyres.md](docs/byd-internals/tyres.md).
-- **Greeting when you get in** (off by default; *Settings → Assistant → Greet me when I get in*): when the car wakes up,
-  you sit in the driver's seat and the driver's door shuts, the assistant says a warm good morning, afternoon or
-  evening, tells you the time and the outside temperature, and stops. It asks nothing, and it never speaks unprompted
-  for any other reason. It has its own speaker setting (the driver's headrest by default), a button that plays it on
-  demand, and with long-term memory on you can tell the assistant how you want to be greeted. It reads the seat and the
-  door over ADB, and needs this app's toggle switched **off** on the head unit's auto-start screen. A driver who
-  arrives late is still greeted, for up to 30 minutes after the car wakes. How and why:
-  [driver-presence.md](docs/byd-internals/driver-presence.md).
-- **Memory**: *short-term* memory carries the last few exchanges into the next conversation for ten minutes, so a
-  follow-up such as "do the same for the passenger" works; *long-term* memory keeps what you ask it to
-  remember ("remember that I like the cabin at 21 degrees") or add by hand, and you can read, delete or clear
-  the list in Settings. Each can be switched off. It is stored on the device only (see [Privacy](#privacy)).
-- **Wait after you stop speaking**: a slider (0.4–1.5 s, 0.8 s by default) for how long the assistant waits in
-  silence before it decides you have finished — shorter answers sooner, longer lets you pause mid-sentence.
-- **How easily it hears you**: a slider (*Settings → Conversation*, three steps either side of the middle) for how firm
-  a sound has to be before the assistant takes it for you speaking, both when it starts listening and when you talk
-  over it. For music with singing in the background there are two optional switches, both **off by default**:
-  one learns how loud the music and the cabin are just before you speak and sends only what is clearly louder, the
-  other tells the assistant that music may be playing and that sung words are not you.
-- **English, Arabic, Russian, Polish and Indonesian**: the whole app is translated, including full right-to-left layout for Arabic.
-  *App language* (screens and messages) and *Reply language* (what the assistant answers in) are separate settings,
-  as are the assistant's voice and, for Arabic, its dialect.
+---
 
-### Experimental features (off by default)
+<a id="本版特点"></a>
+## 🇨🇳 本版特点
 
-These reach further into the car than the comfort controls, so they are **off until you switch them on** under
-*Settings → Car → Experimental features*, each with its own confirmation. They are only offered on
-a car whose framework names the feature the way it was confirmed on the development vehicle. Everything about how they work is in [docs/byd-internals](docs/byd-internals/README.md).
+- **完整简体中文本地化**：界面、状态横幅、错误提示、引导流程、关于页面及 54 条车辆控制命令的横幅标签均已汉化。
+- **多语言支持**：界面支持简体中文、English、العربية、Русский、Polski、Bahasa Indonesia；阿拉伯语支持完整 RTL 布局。
+- **可配置 API 接入**：不再固定单一服务，可在设置或首次引导中配置：
+  - Gemini 兼容 API（默认）
+  - OpenAI 兼容 API（Chat Completions + 语音转写 + 语音合成）
+  - 豆包实时语音 WebSocket（Seeduplex 全双工协议）
+- **中文回复能力**：助手的回复语言新增“中文”，支持固定中文回复、自动语种判断（汉字识别）、中文 TTS 与中文应用名匹配。
+- **百度搜索**：网页搜索由 Google Search grounding 改为 `web_search` 工具，向 **百度搜索** 发起查询并读取结果；需要模型具备工具调用能力。
+- **安全加固**：
+  - 驾驶模式请求默认硬禁用，与发动机指令同级，不向模型声明、设置页隐藏、车机 helper 拒绝执行；
+  - 打开后备箱必须在 **P 档**，档位无法读取时同样拒绝发送；
+  - 发动机、变速箱、电机、制动、ADAS、雷达、安全与电源域继续保持硬阻止。
+- **工具调用统一**：Gemini Live、Gemini 经典流程、OpenAI 兼容流程及豆包实时语音共用同一套车辆功能分发器（车控、导航、应用、媒体、百度搜索等）。
 
-- **Exterior speaker**: "tell the person outside I'm coming" makes the assistant's reply come out of the car's
-  exterior speaker (nobody in the cabin hears it), and "play a doorbell outside" plays one of nine short effects
-  (doorbell, chime, bell, beeps, alarm, horn, whistle, bird, cat). Three volume levels (low, medium, high), set in
-  *Settings → Car* or asked for by voice ("say it loudly"). How and why:
-  [exterior-speaker.md](docs/byd-internals/exterior-speaker.md).
-- **Live microphone broadcast**: hold the microphone button on the steering wheel for a second and what you say in the cabin comes out of the exterior speaker, live, so you can talk to people outside; press the button again to stop (it also stops by itself after 55 seconds). A small card under the status pill shows how loud the voice going out is, and how much feedback there is, over the last four seconds; small choices under it let you pick where the music goes (paused, outside with you, or inside the cabin over the slower route) and how loud the exterior speaker is. It has its own switch under the exterior speaker's, with its own confirmation. How it works and what keeps it from squealing: [exterior-speaker.md](docs/byd-internals/exterior-speaker.md#the-live-microphone-broadcast).
-- **Drive modes**: "switch to sand mode" (also snow, mud, mountain, rock, auto, eco, sport, and "exit" to leave an
-  off-road mode). The assistant asks the car the way the car's own screen does, then reports the mode the car says
-  it is really in — the car decides, and it is refused above 80 km/h. Wade, warp, custom and traction modes are not
-  offered. It combines with other requests: "sand mode and play some music". On an older car that has only the
-  classic operation mode it offers Eco, Normal, Sport, Snow, Mud and Sand, whichever of them the car has (not tried on a car yet). How and why:
-  [drive-modes.md](docs/byd-internals/drive-modes.md).
-- **Instrument cluster**: "put YouTube on the instrument cluster", "open the <title> video on YouTube on the
-  cluster", "take it off the cluster". The app is shown in the middle of the display behind the steering wheel, where
-  BYD's map is shown (the speed and the warning lights stay), an app that is already open is moved there with its
-  task, and the gauges come back when the app leaves (taken off, moved to another screen, closed or crashed).
-  **Anything shown there is in the driver's view, so use it only while the car is parked.** It turns BYD's
-  navigation app on while it works
-  (*Keep BYD Maps disabled afterwards* turns it off again). Only tried on one car (a Fangchengbao Leopard 5): it may
-  not work on yours, may leave the map showing, or may stop working after a car software update. **Experimental, and
-  entirely at your own risk.** How and why: [cluster-screen.md](docs/byd-internals/cluster-screen.md).
+---
 
-## Requirements
+<a id="功能特性"></a>
+## ✨ 功能特性
 
-- A BYD DiLink head unit (arm64) running Android 10 or newer. Vehicle control was developed and tested on a single
-  vehicle and firmware (DiLink 5.1); other models may behave differently. On any car the app looks each control
-  up by name in the car's own table of features, uses that car's number for it and offers only what the car has
-  ([platforms](docs/byd-internals/platforms.md)). Where each generation stands: **DiLink 5.1** (Android 13) has
-  been checked on a car. **DiLink 5.0** (Android 12) is known from one owner's log, from a BYD Song Plus: the assistant,
-  apps, navigation, media and tyre pressure work there, but the car's controls (windows, seats, A/C, drive mode) did not
-  in its first logs, because that car's software refuses the vehicle helper (it asks for a runtime permission that the ADB
-  shell cannot hold). A way round it, calling the car's own service directly, is built; it is not
-  confirmed on a DiLink 5.0 car yet ([details](docs/byd-internals/platforms.md#status)). **DiLink 3.0** (Android 10) is known from
-  one owner's log, and there that way worked: the car took the window, cabin-light and A/C commands, and the A/C reported its
-  new settings. The drive modes and the exterior speaker are not offered on that car, because its software has no names for
-  them. **DiLink 4** has not been tried on a car yet.
-- A **Gemini API key** from [Google AI Studio](https://aistudio.google.com/).
-- An internet connection for the head unit (for example a phone hotspot).
-- **ADB debugging** switched on in the head unit. It is used locally, over the loopback interface, to switch the
-  steering-wheel service on and to run the helper process that talks to the vehicle services (the vehicle
-  permissions are signature-level, so an ordinary app process cannot hold them). If the unit asks to authorise
-  debugging, allow it. See [SECURITY.md](SECURITY.md) for what that implies.
+### 语音对话
 
-## Installing
+- 支持 Gemini Live 实时对话：开口即说，可随时插话打断。
+- 支持经典单轮对话：录音 → 识别/转写 → 模型回答 → 语音播报。
+- 支持 **豆包端到端实时语音大模型（Seeduplex）**：16 kHz PCM 上行、24 kHz PCM 下行、静音保活、工具调用结果回传。
+- 状态横幅显示“正在聆听 / 正在思考 / 正在说话 / 正在百度搜索”等实时状态。
+- 支持“上车问候”：车辆唤醒、驾驶员入座并关门后主动问好并播报时间与车外温度（OpenAI 兼容格式使用经典流程时不启用）。
+- 语音通道：回复与提示音走车机原生语音通道，支持对话时压低音乐、音量跟随座舱噪声调整、主驾头枕扬声器输出（视车型支持）。
+- 记忆功能：短期记忆保留最近对话十分钟；长期记忆可保存您主动要求记住的信息（地址、称呼、偏好等），均仅保存在本机。
 
-1. Download the APK from the project's **Releases** page and install it on the head unit (a file manager, or
-   `adb install -r --user 0`). Allow installs from unknown sources if asked. Install it for the main user only: a plain
-   `adb install` also puts a copy into the car's second Android user (the passenger screen's), which the car then asks
-   to allow as a new ADB computer at every boot. If that has happened, remove the copy with
-   `adb shell pm uninstall --user 999 com.bydassistantng` (the main user's app is not touched).
-2. Open the app and follow the setup: grant the microphone, enter your Gemini API key, and turn on the
-   steering-wheel button.
-3. On BYD firmware, open the head unit's **auto-start** screen (Settings → Car → *Open auto-start settings*) and
-   switch this app's toggle **off**: the head unit starts the app by itself only when its toggle is off. Without it the
-   system can close the app when the car sleeps, which turns the button off.
-4. *Vehicle control* is on by default; switch it off in Settings if you only want to talk. The experimental
-   features under *Settings → Car* stay off until you turn them on.
+### 车辆控制与车机功能
 
-### Updates
+- **空调**：开关、温度、风速、出风方向、空气来源、通风、压缩机制冷、自动模式、前挡风玻璃除霜、后窗除霜。
+- **车窗与遮阳帘**：主驾/副驾/左后/右后车窗开关与位置控制、遮阳帘控制。
+- **座椅与方向盘**：主驾/副驾座椅加热、通风、按摩，后排座椅加热/通风，方向盘加热。
+- **舒适与灯光**：后备厢、氛围灯颜色与亮度、动态色彩、后视镜自动折叠与倒车下翻、车厢顶灯、冰箱模式与温度、音量与媒体静音等。
+- **行车记录仪**：开始/停止录像、拍照、保存紧急片段、录音开关、碰撞灵敏度。
+- **导航与媒体**：语音导航、收藏地点、按名称打开/关闭已安装应用、播放/暂停/上一首/下一首、按搜索词播放音乐或视频、播放 Spotify / YouTube 收藏与播放列表。
+- **只读查询**：胎压、车内外温度、空气质量。
+- **副驾屏与仪表盘**：副驾屏应用打开/关闭、返回主页、背光与亮度控制；实验性仪表盘投屏功能。
+- **车外扬声器**（实验性，默认关闭）：向车外播报或播放提示音；实时麦克风广播功能。
 
-The app looks for a newer version on GitHub about every six hours and shows a notice on the home screen (and a quiet
-notification) when there is one. *Settings → Updates* shows what is new and installs it when you confirm: the app
-downloads the file, checks it is this app, signed by the same key and intact, then installs it and starts again. Do it
-while parked, since a conversation in progress ends. *Settings → App* switches between the **Stable**
-channel (tested releases) and the **Beta** channel (newest builds first), and turns the automatic check off.
+> 不支持的车辆功能：**天窗**出于安全原因不提供控制；**驾驶模式切换**在本版本中默认硬禁用。
 
-## Privacy
+### 网页搜索
 
-- What you say is streamed to the Gemini API to produce the reply. Nothing is sent anywhere else, and there is
-  no analytics or tracking.
-- With **Web search** on, the questions you ask are also sent to Google Search.
-- The update check asks GitHub for the project's list of releases (nothing about you or the car is sent). Turn it
-  off under *Settings → App*.
-- With the voice channel's **cabin-noise volume** on, a second microphone listens to the cabin for as long as a
-  conversation lasts. The app keeps only the sound level of the last few seconds, in memory: no audio from it is
-  recorded, stored or sent.
-- The API key is stored encrypted on the device. Logs stay on the device until you choose to share or save one.
-  Then what you said and asked for, places, keys, e-mail addresses, phone numbers and network addresses are hidden
-  by default (a switch shows the whole log), so you can read exactly what leaves before it does.
-- **Memory** is kept on the device (not in a cloud backup). What it holds — the remembered facts and, for ten
-  minutes, the last few exchanges — is sent to Gemini as part of the instructions of the next conversation, so
-  the assistant can use it. Switch either memory off, or clear it, in Settings.
+- 在“设置 → 助手 → 网页搜索”中开启后，助手会调用 `web_search` 工具查询当前信息（新闻、天气、比分、价格、营业时间等）。
+- 查询内容是发送到 **百度搜索（baidu.com）**，不再使用 Google Search grounding。
+- 搜索结果由应用解析后交给模型总结；默认关闭。
 
-## Safety
+### 多语言
 
-Vehicle control is used entirely **at your own risk**: use it while it is safe to do so and check that the car did
-what you asked. Anything that affects driving — engine, gearbox, motor, brakes, driver assistance, radar,
-security and power systems — is deliberately not reachable: those commands are excluded from the command list,
-never offered to the model, and refused again at dispatch time. Commands confirm their effect by reading the
-car's state back, and report honestly when the car did not apply them.
+- **应用语言**与**助手回复语言**是两套独立设置。
+- 应用语言：系统默认、简体中文、English、العربية、Русский、Polski、Bahasa Indonesia。
+- 回复语言：自动、English、العربية、Русский、Polski、Bahasa Indonesia、中文。
+- 中文回复支持：固定中文强约束提示词、自动语种判断、TTS 使用 `zh-CN` 区域设置、中文应用名称匹配（如“打开微信”）。
 
-There are exactly **three deliberate exceptions**, all experimental and off by default: the exterior speaker
-switch, the drive-mode request and the instrument cluster's map type. Each is outside the command list, and is
-used only when the car's framework names it as it was confirmed, and after you switch it on and accept the
-warning. See [SECURITY.md](SECURITY.md).
+---
 
-## Web search
+<a id="api-接入"></a>
+## 🔌 API 接入
 
-Google only allows search grounding on a **paid Gemini plan** (billing enabled on the API key's project). The
-setting is off by default; on a free key Google refuses the session, and the app retries without search.
+在首次引导页面或“设置 → 助手”中配置 API。API 密钥会使用 Android Keystore 加密保存在本机。
 
-## Documentation
+| API 格式 | 默认请求地址 | 鉴权/密钥 | 默认模型 | 说明 |
+| --- | --- | --- | --- | --- |
+| **Gemini 兼容** | `https://generativelanguage.googleapis.com/v1beta` | Gemini API Key（`x-goog-api-key`） | 实时：`gemini-3.8-live`；经典：`gemini-3.6-flash` | 支持 Gemini Live WebSocket 与经典 REST，默认选项 |
+| **OpenAI 兼容** | `https://api.openai.com/v1` | API Key（`Authorization: Bearer`） | 默认 `gpt-4o-mini`，可自定义 | 使用 `/audio/transcriptions`、`/chat/completions`、`/audio/speech` |
+| **豆包实时语音 WS** | `wss://openspeech.bytedance.com/api/v3/duplex/realtime/dialogue` | 新控制台 `X-Api-Key`；旧控制台 App ID + Access Token | 默认 `1.2.6.1`，可自定义 | Seeduplex 全双工 WebSocket，16 kHz PCM 输入 / 24 kHz PCM 输出 |
 
-| | |
-| --- | --- |
-| [docs/byd-internals](docs/byd-internals/README.md) | How the app reaches the car's internals, the ids and values found, the research method, and what did **not** work |
-| [docs/roadmap.md](docs/roadmap.md) | What is planned, and the leads that have not been tried on a car yet |
-| [docs/architecture.md](docs/architecture.md) | How the app is put together |
-| [tools/probes](tools/probes) | The read-only probes used to explore a head unit |
-| [CONTRIBUTING.md](CONTRIBUTING.md) | Branches, releases, adding a control, translations |
-| [SECURITY.md](SECURITY.md) | What the app can do, what it stores, and how to report a vulnerability |
+### 填写说明
 
-## Building
+- **API 请求地址**：支持带或不带 `https://`，自动处理末尾斜杠、粘贴完整端点路径等情况；各格式的地址规范化规则见设置页提示。
+- **API 密钥**：支持任意 OpenAI/Gemini 兼容服务的密钥；豆包旧控制台将 Access Token 填入密钥栏，App ID 填入可选 App ID 栏。
+- **模型名称**：OpenAI 格式与豆包格式显示模型输入框；Gemini 格式使用内置固定模型。
+- **音色 ID**（豆包）：默认 `zh_female_vv_jupiter_bigtts`，可按控制台音色列表修改。
+- **OpenAI 格式限制**：使用经典单轮流程，不使用 Gemini Live 实时会话，因此“上车问候”等 Live 专属能力不启用；服务端需支持 `/audio/transcriptions` 与 `/audio/speech`（且语音合成需能返回 `pcm` 格式），否则语音输入/播报会失败。
+- **豆包格式说明**：实现依据火山引擎 Seeduplex 全双工协议文档；工具调用通过 `response.function_call_arguments.done` 与 `conversation.item.create` 回传实现，支持车控、导航、媒体和百度搜索等工具。实际可用性以您的豆包控制台权限、模型和接口版本为准。
+- **Gemini 格式说明**：网页搜索已改为应用侧的百度搜索工具，不再使用 Gemini 的 Google Search grounding。
 
-Requires JDK 21 and the Android SDK.
+---
+
+<a id="快速开始"></a>
+## 🚀 快速开始
+
+### 环境要求
+
+- 比亚迪 DiLink 车机（`arm64-v8a`，Android 10 及以上）。
+- 已开启车机的 **ADB 调试**（USB 调试/无线调试）；首次连接时请在车机弹窗中允许调试。
+- 可用的网络连接，以及对应 API 服务的请求地址和 API KEY。
+- 若使用车辆控制：需要应用通过本机 ADB 启动车辆 helper 进程（`BYD Assistant NG` 会在需要时自动拉起）。
+
+### 安装与首次设置
+
+1. 从项目 Releases 页面获取 APK，通过 U 盘或 `adb install -r --user 0` 安装到车机。
+2. 打开应用并完成首次引导：
+   - 授予麦克风权限（建议选择“使用应用时允许”）；
+   - 选择 **应用语言**（可选简体中文）；
+   - 选择 **API 格式**，填写对应的 **API 请求地址** 与 **API KEY**（豆包格式另填模型/音色/旧控制台 App ID）；
+   - 配置方向盘按键并开启无障碍服务。
+3. 在 BYD 车机的 **自启动设置** 中关闭本应用的开关，让车机能够自行启动应用（详见设置页“打开自启动设置”）。
+4. 车辆控制默认开启；如只需要语音对话，可在“设置 → 车辆 → 车辆控制”中关闭。所有实验性功能默认关闭，需逐个阅读提示后手动开启。
+
+### 构建
+
+需要 JDK 21 与 Android SDK：
 
 ```bash
-./gradlew assembleDebug          # debug build (installs next to a release build as ".dev")
-./gradlew testDebugUnitTest      # unit tests
-./gradlew lintRelease            # lint
+./gradlew assembleDebug          # 构建调试版（与正式版并存，包名带 .dev）
+./gradlew testDebugUnitTest      # 运行单元测试
+./gradlew lintRelease            # Lint 检查
 ```
 
-Optional build settings:
+可选参数：
 
-- `-Passistant.updateRepo=owner/repo` (or the `ASSISTANT_UPDATE_REPO` environment variable): the GitHub
-  repository whose releases the in-app updater checks. Without it the app never checks for updates and hides
-  the Updates section. (A debug build never updates itself.)
-- A release signing key goes in `app/signing.properties` (not tracked). Never commit keystores or passwords.
+- `-Passistant.updateRepo=owner/repo` 或环境变量 `ASSISTANT_UPDATE_REPO`：指定检查更新的 GitHub 仓库；未配置时应用不检查更新。
+- 正式签名密钥放在 `app/signing.properties`（不要提交到版本库）。
 
-## Branches
+---
 
-`main` is development; adding the release notes of the next beta to it (a file in `release-notes/`) publishes a pre-release,
-and pushing to `stable` prepares a release, which is published after a last look. See [CONTRIBUTING.md](CONTRIBUTING.md).
+<a id="安全与限制"></a>
+## 🛡️ 安全与限制
 
-## Project layout
+车辆控制涉及真实车辆动作，请仅在安全环境下使用，并确认车辆是否执行了指令。
 
-| Path | What is there |
+- **硬阻止域**：发动机、变速箱、电机、制动、ADAS、雷达、安全、电源等影响驾驶安全的域不会出现在命令列表中、不会作为工具暴露给模型，且会在分发时再次强制拒绝。
+- **驾驶模式请求**：本版本默认与发动机指令同级禁用（`DriveModeControl.REQUESTS_ENABLED = false`）：不向模型声明 `set_drive_mode`、设置页不显示开关、车机 helper 直接拒绝 `drivemode` 命令。
+- **后备箱**：只有“打开后备箱”要求车辆处于 **P 档**；读取档位方式为 `BYDAutoGearboxDevice.getGearboxAutoModeType()`（1=P, 2=R, 3=N, 4=D），不可用时尝试车机原生服务。档位为 R/N/D 或无法读取时，命令不会发送。关闭/停止后备箱不要求 P 档。
+- **天窗**：出于安全原因不提供控制。
+- **实验性功能**（默认关闭，需二次确认）：车外扬声器、实时麦克风广播、仪表盘投屏。仪表盘内容位于驾驶员视野内，请仅在驻车时使用；这些功能基于单车型验证，可能在车机软件更新后失效。
+- **实时语音协议差异**：Gemini Live 使用 `BidiGenerateContent`；豆包使用 Seeduplex JSON WebSocket 协议；OpenAI 兼容格式采用经典单轮与非实时语音链路。不同服务的模型和接口能力不同，请以实际测试为准。
+- **档位与车控读取**：需要在真实车机上验证；若车型不提供档位读取接口或权限，后备箱打开将按安全策略拒绝。
+
+---
+
+<a id="隐私说明"></a>
+## 🔒 隐私说明
+
+- 您说的话会发送到您配置的 API 服务（Gemini、OpenAI 兼容服务或豆包/火山引擎）以生成回复。
+- 开启**网页搜索**时，您提出的搜索问题会发送到百度搜索（baidu.com）。
+- 检查更新时应用会访问 GitHub  Releases API；可在“设置 → 应用”中关闭自动检查。
+- 语音通道的座舱噪声自适应功能会在对话期间读取麦克风音量等级，但不会录音、存储或上传该音频。
+- API 密钥使用 Android Keystore 加密保存在设备本地。
+- 应用日志默认仅保存在本机；分享或保存前会默认隐藏您说的话、请求内容、地点、歌曲名、密钥、邮箱、电话号码和网络地址（可手动关闭隐藏以查看完整日志）。
+- 记忆内容仅保存在本机，并在下一次对话时作为指令的一部分发送给所选 API 服务，以便助手使用。
+
+---
+
+<a id="项目结构"></a>
+## 🗂️ 项目结构
+
+| 路径 | 说明 |
 | --- | --- |
-| `gemini/` | Live API client, the conversation state machine, tool wiring, failure handling |
-| `audio/` | Mic and speaker I/O, end-of-speech detection, talk-over (barge-in) detection, the exterior speaker, the voice channel (the voice stream, the music dip and the cabin-noise volume) |
-| `vehicle/` | Command registry (`resources/vehicle_commands.json`), safety gate, the helper process, drive modes |
-| `memory/` | Short-term and long-term memory and the tools that edit it |
-| `service/` | The steering-wheel accessibility service and the status banner |
-| `apps/`, `media/`, `navigation/` | The open-app, close-app, media and navigation tools |
-| `passenger/` | The passenger screen: its tool, helper command and parsing (apps, backlight, brightness) |
-| `cluster/` | Experimental: putting an app on the instrument cluster |
-| `res/values`, `res/values-ar`, `res/values-ru`, `res/values-pl`, `res/values-in` | English, Arabic, Russian, Polish and Indonesian strings — a unit test keeps them in step |
+| `app/src/main/java/.../gemini/` | API 地址与协议选择、Gemini Live/经典 REST、OpenAI 兼容客户端、豆包实时 WebSocket 与协议编解码、百度搜索工具、会话与提示词 |
+| `audio/` | 麦克风与扬声器 I/O、语音端点检测、打断检测、车外扬声器、语音通道、OpenAI TTS 播放 |
+| `vehicle/` | 车辆命令注册表（`resources/vehicle_commands.json`）、安全门禁、车辆 helper 进程、档位读取与 P 档条件、驾驶模式安全控制 |
+| `memory/` | 短期/长期记忆及对应工具 |
+| `service/` | 方向盘按键无障碍服务与状态横幅 |
+| `apps/`、`media/`、`navigation/` | 打开/关闭应用、媒体播放与导航工具 |
+| `passenger/`、`cluster/` | 副驾屏与实验性仪表盘功能 |
+| `data/` | 偏好设置、加密凭证与多语言辅助 |
+| `ui/` | Compose 界面：首页、设置、引导页、日志与更新 |
+| `res/values*/strings.xml` | 6 种语言字符串：英文、简体中文、阿拉伯语、俄语、波兰语、印尼语 |
+| `docs/` | 架构说明、内部研究与开发文档（主要英文） |
 
-## Acknowledgements
+---
 
-BYD Assistant NG began as a fork of **[Assistant](https://github.com/kangrio/Assistant)** by
-**[@kangrio](https://github.com/kangrio)**, an Android utility for BYD DiLink head units. Most of it has been rewritten
-since — the Gemini Live conversation, vehicle control, memory and the rest are new — but a few foundations still
-trace back to it: the local-ADB helper that grants the app its permissions, the way the head unit's auto-start
-screen is opened, and the Gradle build setup. Huge thanks to @kangrio for the groundwork, and for sharing it under
-the MIT licence. The original licence notice is kept in [NOTICE.md](NOTICE.md).
+## 🧪 测试与开发
 
-## License
+```bash
+./gradlew testDebugUnitTest
+```
 
-BYD Assistant NG is free software, licensed under the **GNU General Public License, version 3** ([LICENSE](LICENSE)).
-You may use, study, change and share it under those terms; changes you distribute must stay under the same licence.
-It comes with no warranty — see [Safety](#safety).
-It is based on Assistant by @kangrio, which is MIT-licensed; its notice is in [NOTICE.md](NOTICE.md).
+单元测试覆盖多语言字符串键与占位符一致性、API 地址规范化与协议编解码、OpenAI/豆包工具调用、车辆命令注册与安全限制、档位 P 档判定等。
+
+贡献代码前请阅读 [CONTRIBUTING.md](CONTRIBUTING.md)；涉及车辆底层功能时请阅读 [docs/byd-internals/README.md](docs/byd-internals/README.md)，并优先在驻车状态验证。
+
+---
+
+<a id="致谢与许可"></a>
+## 🙏 致谢与许可
+
+- 项目最初衍生自 [Assistant](https://github.com/kangrio/Assistant)（[@kangrio](https://github.com/kangrio)），原始版权与许可声明见 [NOTICE.md](NOTICE.md)。
+- 本项目采用 **GNU General Public License v3** 许可，详见 [LICENSE](LICENSE)。
+- 本项目与比亚迪、Google、OpenAI、火山引擎均无关联；相关名称与商标归各自所有者所有。
+
+使用本项目即表示您理解并同意：**车辆控制功能风险由使用者自行承担**，请遵守当地法律法规并在安全条件下使用。

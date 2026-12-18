@@ -5,13 +5,14 @@ import java.util.Locale
 
 /**
  * What language the on-device voice should read a reply in when the reply language is Auto. The language is only known
- * once Gemini has answered, so it is taken from the reply: Arabic and Cyrillic letters settle it, while Polish and
+ * once Gemini has answered, so it is taken from the reply: Arabic, Cyrillic and Han letters settle it, while Polish and
  * Indonesian, written in Latin letters like English, are told by their own letters and everyday words. A reply that shows
- * neither (a name, an "OK") is read in the app's language when that is one of the two and nothing in it is plainly English.
+ * neither (a name, an "OK") is read in the app's language when that is one of the supported ones and nothing in it is plainly English.
  */
 object AutoReplyLanguage {
     private val ARABIC = '\u0600'..'\u06FF'
     private val CYRILLIC = '\u0400'..'\u04FF'
+    private fun Char.isHan(): Boolean = this in '\u3400'..'\u4DBF' || this in '\u4E00'..'\u9FFF'
     private val NOT_A_WORD = Regex("[^\\p{L}']+")
 
     // "ó" is left out: Spanish and many names have it.
@@ -33,6 +34,7 @@ object AutoReplyLanguage {
     fun of(text: String, appLanguage: String): AssistantLanguage {
         if (text.any { it in ARABIC }) return AssistantLanguage.ARABIC
         if (text.any { it in CYRILLIC }) return AssistantLanguage.RUSSIAN
+        if (text.any { it.isHan() }) return AssistantLanguage.CHINESE
         val words = text.lowercase(Locale.ROOT).replace('\u2019', '\'').split(NOT_A_WORD).filter { it.isNotEmpty() }
         // One word with Polish letters may be a place or a person in a reply of another language; two are not.
         if (words.any { it in POLISH_WORDS } || words.count { word -> word.any { it in POLISH_LETTERS } } >= 2) {
@@ -44,6 +46,7 @@ object AutoReplyLanguage {
                 "pl" -> return AssistantLanguage.POLISH
                 // Android reports Indonesian as "in" (its legacy code); "id" is the current one.
                 "in", "id" -> return AssistantLanguage.INDONESIAN
+                "zh" -> return AssistantLanguage.CHINESE
             }
         }
         return AssistantLanguage.ENGLISH

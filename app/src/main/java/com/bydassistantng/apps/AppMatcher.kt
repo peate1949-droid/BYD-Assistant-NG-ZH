@@ -36,9 +36,37 @@ object AppMatcher {
         "приложение", "приложения", "программа", "программу", "открой", "запусти", "включи",
         "aplikacja", "aplikacje", "program", "otworz", "uruchom", "wlacz",
         "aplikasi", "buka", "bukakan", "jalankan", "nyalakan", "tolong",
+        "打开", "开启", "启动", "运行", "应用", "应用程序", "程序", "请", "帮我",
     )
 
-    private fun words(normalized: String): List<String> = normalized.split(' ').filter { it.isNotEmpty() && it !in FILLER }
+    // Chinese has no spaces between words, so a filler word sticks to the app's name ("打开微信"): strip the common
+    // ones from the ends of each token as well as matching a whole token.
+    private val CHINESE_PREFIX = listOf("请打开", "请开启", "帮我打开", "帮我开启", "打开", "开启", "启动", "运行")
+    private val CHINESE_SUFFIX = listOf("应用程序", "应用", "程序")
+
+    private fun stripChineseFiller(word: String): String {
+        var w = word
+        var changed = true
+        while (changed && w.isNotEmpty()) {
+            changed = false
+            for (prefix in CHINESE_PREFIX) {
+                if (w.startsWith(prefix) && w.length > prefix.length) {
+                    w = w.removePrefix(prefix)
+                    changed = true
+                }
+            }
+            for (suffix in CHINESE_SUFFIX) {
+                if (w.endsWith(suffix) && w.length > suffix.length) {
+                    w = w.removeSuffix(suffix)
+                    changed = true
+                }
+            }
+        }
+        return w
+    }
+
+    private fun words(normalized: String): List<String> =
+        normalized.split(' ').map(::stripChineseFiller).filter { it.isNotEmpty() && it !in FILLER }
 
     fun find(query: String, apps: List<InstalledApp>): AppMatch {
         val q = normalize(query)

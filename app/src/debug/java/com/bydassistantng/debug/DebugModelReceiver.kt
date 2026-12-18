@@ -4,7 +4,9 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import com.bydassistantng.data.AssistantLanguage
+import com.bydassistantng.data.PreferencesRepository
 import com.bydassistantng.data.SecureCredentials
+import com.bydassistantng.gemini.ApiFormat
 import com.bydassistantng.gemini.GeminiClient
 import com.bydassistantng.gemini.GeminiContent
 import com.bydassistantng.gemini.GeminiError
@@ -18,6 +20,7 @@ import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.components.SingletonComponent
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
@@ -30,6 +33,7 @@ private const val CLASSIC_MODEL = "gemini-3.6-flash"
 @InstallIn(SingletonComponent::class)
 internal interface ModelCheckEntryPoint {
     fun credentials(): SecureCredentials
+    fun preferences(): PreferencesRepository
 }
 
 /**
@@ -48,11 +52,18 @@ class DebugModelReceiver : BroadcastReceiver() {
         // No goAsync(): a receiver left pending for a minute is killed as unresponsive, and this runs for minutes.
         // The app process stays alive as the host of the accessibility service.
         Thread {
-            val key = runBlocking { EntryPointAccessors.fromApplication(app, ModelCheckEntryPoint::class.java).credentials().getApiKey() }
+            val entryPoint = EntryPointAccessors.fromApplication(app, ModelCheckEntryPoint::class.java)
+            val key = runBlocking { entryPoint.credentials().getApiKey() }
             if (key.isNullOrBlank()) {
                 AppLogger.log("ModelCheck", "no API key configured")
                 return@Thread
             }
+            val format = runBlocking { entryPoint.preferences().apiFormat.first() }
+            if (format != ApiFormat.GEMINI) {
+                AppLogger.log("ModelCheck", "Gemini model check only runs with the Gemini API format")
+                return@Thread
+            }
+            val baseUrl = runBlocking { entryPoint.preferences().apiBaseUrl.first() }
             val client = GeminiClient()
             val tools = assistantTools(vehicleControlEnabled = true, conversation = true)
             val system = GeminiContent(parts = listOf(GeminiPart(text = voiceAssistantSystemPrompt(AssistantLanguage.AUTO, conversation = true))))
@@ -63,12 +74,12 @@ class DebugModelReceiver : BroadcastReceiver() {
                     tools = tools,
                 )
                 // The key's rate limit is small: one request every few seconds, and a pause-and-retry when it is hit.
-                var outcome = runBlocking { client.generateContent(key, CLASSIC_MODEL, request) }
+                var outcome = runBlocking { client.generateContent(key, baseUrl, CLASSIC_MODEL, request) }
                 var retries = 0
                 while (outcome is GeminiResult.Failure && outcome.error == GeminiError.RATE_LIMITED && retries < 3) {
                     retries++
                     Thread.sleep(40_000)
-                    outcome = runBlocking { client.generateContent(key, CLASSIC_MODEL, request) }
+                    outcome = runBlocking { client.generateContent(key, baseUrl, CLASSIC_MODEL, request) }
                 }
                 val answer = when (val result = outcome) {
                     is GeminiResult.Failure -> "FAILED ${result.error} ${result.serverMessage ?: result.detail?.take(200)}"

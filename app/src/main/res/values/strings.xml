@@ -44,6 +44,7 @@
     <string name="banner_inside_temperature">Reading inside temperature</string>
     <string name="banner_air_quality">Reading air quality</string>
     <string name="banner_volume">Reading the volume</string>
+    <string name="banner_web_search">Searching Baidu</string>
     <string name="banner_passenger_open">Opening %1$s on the passenger screen</string>
     <string name="banner_passenger_close">Closing apps on the passenger screen</string>
     <string name="banner_passenger_home">Passenger screen: home</string>
@@ -81,21 +82,21 @@
     <string name="err_mic_off">Microphone permission is off — open BYD Assistant NG to grant it</string>
     <string name="err_finish_setup">Finish setting up BYD Assistant NG first</string>
     <string name="fail_no_network">No internet connection — check your network or phone hotspot</string>
-    <string name="fail_api_key">Gemini rejected the request — check the API key in Settings</string>
-    <string name="fail_busy">Gemini is busy or over its limit — try again in a moment</string>
+    <string name="fail_api_key">The API rejected the request — check the API key in Settings</string>
+    <string name="fail_busy">The API is busy or over its limit — try again in a moment</string>
     <string name="fail_generic">The voice connection failed — try again</string>
-    <string name="fail_no_key">Add your Gemini API key in the BYD Assistant NG settings</string>
+    <string name="fail_no_key">Add your API key in the BYD Assistant NG settings</string>
     <string name="err_mic_reopen">Could not reopen the microphone.</string>
     <string name="fail_lost">The voice connection was lost</string>
-    <string name="classic_no_key">No Gemini API key configured yet — add one in Settings.</string>
+    <string name="classic_no_key">No API key configured yet — add one in Settings.</string>
     <string name="classic_cant_read">Could not read the recording.</string>
-    <string name="classic_empty_reply">Empty reply from Gemini.</string>
-    <string name="classic_key_rejected">Gemini rejected the API key — check it in Settings.</string>
-    <string name="classic_permission_denied">Google denied access for this key\'s project%1$s. Re-entering the key won\'t help — use a key from a different project or check AI Studio.</string>
-    <string name="classic_rate_limited">Gemini is rate-limiting requests — try again shortly.</string>
-    <string name="classic_network">Couldn\'t reach Gemini — check the connection.</string>
-    <string name="classic_provider_error">Gemini returned an error.</string>
-    <string name="classic_empty_response">Gemini returned an empty response.</string>
+    <string name="classic_empty_reply">Empty reply from the API.</string>
+    <string name="classic_key_rejected">The API rejected the API key — check it in Settings.</string>
+    <string name="classic_permission_denied">The API denied access for this key\'s project%1$s. Re-entering the key won\'t help — use a key from a different project or check the provider\'s console.</string>
+    <string name="classic_rate_limited">The API is rate-limiting requests — try again shortly.</string>
+    <string name="classic_network">Couldn\'t reach the API — check the connection.</string>
+    <string name="classic_provider_error">The API returned an error.</string>
+    <string name="classic_empty_response">The API returned an empty response.</string>
 
     <!-- Settings -->
     <string name="settings_title">Settings</string>
@@ -114,6 +115,7 @@
     <string name="app_language_russian">Русский</string>
     <string name="app_language_polish">Polski</string>
     <string name="app_language_indonesian">Bahasa Indonesia</string>
+    <string name="app_language_chinese">简体中文</string>
     <string name="assistant_language_title">Reply language</string>
     <string name="assistant_language_hint">The language the assistant answers in. Auto follows the language you speak.</string>
     <string name="language_auto">Auto</string>
@@ -122,6 +124,7 @@
     <string name="language_russian">Russian</string>
     <string name="language_polish">Polish</string>
     <string name="language_indonesian">Indonesian</string>
+    <string name="language_chinese">Chinese</string>
     <string name="dialect_title">Arabic dialect</string>
     <string name="dialect_hint">Which Arabic it speaks when it answers in Arabic. “Match me” follows how you talk. Takes effect on the next conversation.</string>
     <string name="dialect_match">Match me</string>
@@ -134,8 +137,8 @@
     <string name="voice_default">Default</string>
     <string name="voice_hint">The assistant\'s voice. Takes effect on the next conversation — start one and listen.</string>
     <string name="web_search_title">Web search</string>
-    <string name="web_search_desc">Lets the assistant look things up on Google — news, weather, scores, prices — when you ask something it can\'t answer itself. What you ask is sent to Google Search. Takes effect on the next conversation.</string>
-    <string name="web_search_note">Requires a paid Gemini plan (billing enabled on your API key). On a free key Google refuses it, and the assistant carries on without searching.</string>
+    <string name="web_search_desc">Lets the assistant look things up on Baidu — news, weather, scores, prices — when you ask something it can\'t answer itself. What you ask is sent to Baidu Search. Takes effect on the next conversation.</string>
+    <string name="web_search_note">Questions are sent to Baidu Search (baidu.com) over the internet. Works with both API formats.</string>
     <string name="wheel_title">Steering-wheel button</string>
     <string name="wheel_off">Off. Turn it on to start listening with the mic button on the wheel. It only watches that one button.</string>
     <string name="wheel_turning_on">Turning on…</string>
@@ -221,10 +224,29 @@
     <string name="autostart_confirmed">You\'ve opened the head unit\'s auto-start screen since the last update. If the steering-wheel button stops responding after the car sleeps or restarts, make sure this app\'s toggle is switched off there.</string>
     <string name="autostart_unconfirmed">Not confirmed. Open the head unit\'s auto-start screen and switch this app\'s toggle off, so the head unit can start the app by itself. Otherwise it can close the app when the car sleeps or restarts, which turns the steering-wheel button off until you open the app again.</string>
     <string name="autostart_open">Open auto-start settings</string>
-    <string name="api_key_title">Gemini API key</string>
-    <string name="api_key_saved">A key is currently saved.</string>
-    <string name="api_key_none">No key saved — the assistant can\'t talk to Gemini yet.</string>
+    <string name="api_key_title">API endpoint and key</string>
+    <string name="api_key_saved">Endpoint and key are saved.</string>
+    <string name="api_key_none">No API key saved — the assistant can\'t connect yet.</string>
     <string name="api_key_new_label">New API key</string>
+    <string name="api_endpoint_label">API endpoint</string>
+    <string name="api_endpoint_hint">Gemini-compatible API base address. Example: https://generativelanguage.googleapis.com/v1beta</string>
+    <string name="api_endpoint_invalid">Enter a valid http(s) URL.</string>
+    <string name="api_saved_endpoint">Saved · %1$s</string>
+    <string name="api_format_doubao">Doubao realtime WS</string>
+    <string name="api_endpoint_hint_doubao">Doubao full-duplex realtime WebSocket endpoint. Example: wss://openspeech.bytedance.com/api/v3/duplex/realtime/dialogue</string>
+    <string name="doubao_app_id_label">App ID (old console, optional)</string>
+    <string name="doubao_auth_hint">New console: only the API key is needed. Old console: enter the App ID and put the Access Token in the API key field.</string>
+    <string name="doubao_voice_label">Voice ID</string>
+    <string name="doubao_voice_hint">Doubao voice ID, e.g. zh_female_vv_jupiter_bigtts</string>
+    <string name="doubao_model_hint">Doubao realtime model, default 1.2.6.1</string>
+    <string name="doubao_voice_required">Enter a voice ID.</string>
+    <string name="api_format_title">API format</string>
+    <string name="api_format_hint">The request format your API address speaks.</string>
+    <string name="api_format_gemini">Gemini compatible</string>
+    <string name="api_format_openai">OpenAI compatible</string>
+    <string name="api_model_label">Model</string>
+    <string name="api_model_required">Enter a model name.</string>
+    <string name="api_endpoint_hint_openai">OpenAI-compatible API base address. Example: https://api.openai.com/v1</string>
     <string name="updates_title">Updates</string>
     <!-- Updates, advanced settings and the API-key link -->
     <string name="api_key_get_text">To generate your Google AI Studio key, %1$s.</string>
@@ -349,7 +371,7 @@
     <string name="key_no_press">No button press was seen — try again.</string>
     <string name="key_service_not_running">The steering-wheel button service isn\'t running — switch it on in Accessibility settings first.</string>
     <string name="api_enter_key">Enter a key first.</string>
-    <string name="api_saved">API key saved.</string>
+    <string name="api_saved">API settings saved.</string>
     <string name="api_save_failed">Could not save the API key — try again.</string>
     <string name="api_cleared">API key cleared.</string>
 
@@ -357,9 +379,9 @@
     <string name="onb_welcome">Welcome</string>
     <string name="onb_intro">A few things this assistant needs before it can talk back.</string>
     <string name="onb_api_label">API key</string>
-    <string name="onb_api_note">From Google AI Studio. Stored encrypted on-device, never sent anywhere but Google\'s API.</string>
+    <string name="onb_api_note">Stored encrypted on this device and sent only to the API address above. Get a key from your API provider (Google AI Studio for Gemini, OpenAI for OpenAI, Volcano Engine console for Doubao).</string>
     <string name="onb_get_started">Get started</string>
-    <string name="onb_enter_key">Enter a Gemini API key.</string>
+    <string name="onb_enter_key">Enter an API key.</string>
 
     <!-- Logs -->
     <string name="log_app_title">App log</string>
@@ -419,7 +441,7 @@
     <string name="wheel_button_row">Microphone button</string>
     <string name="autostart_notice">Auto-start after reboot isn\'t confirmed. Open the head unit\'s auto-start screen and switch this app\'s toggle off, or the assistant can stop working after the car sleeps or restarts.</string>
     <string name="status_assistant">Key saved · %1$s</string>
-    <string name="status_no_key">No Gemini key yet</string>
+    <string name="status_no_key">No API key yet</string>
     <string name="status_talk_over_on">Talk over it: on</string>
     <string name="status_talk_over_off">Talk over it: off</string>
     <string name="status_memories">%1$d remembered</string>
@@ -437,7 +459,7 @@
     <string name="setup_rail_title">Setup</string>
     <string name="setup_name_language">Language</string>
     <string name="setup_name_microphone">Microphone</string>
-    <string name="setup_name_key">Gemini key</string>
+    <string name="setup_name_key">API key</string>
     <string name="setup_name_wheel">Wheel button</string>
     <string name="setup_name_autostart">Auto-start</string>
     <string name="setup_name_done">Ready</string>
@@ -460,8 +482,8 @@
     <string name="setup_notif_row">Notifications</string>
     <string name="setup_notif_desc">Lets the app tell you when a new version is available.</string>
     <string name="setup_notif_button">Allow</string>
-    <string name="setup_key_title">Gemini API key</string>
-    <string name="setup_key_body">Gemini is the AI that listens and answers. Paste a key from Google AI Studio.</string>
+    <string name="setup_key_title">API endpoint and key</string>
+    <string name="setup_key_body">The assistant sends requests to the API you configure. Choose its format, then enter the request address, model (for OpenAI) and matching API key.</string>
     <string name="setup_wheel_title">Steering-wheel button</string>
     <string name="setup_wheel_body">Start and stop the assistant with the mic button on the steering wheel, without touching the screen.</string>
     <string name="setup_wheel_on">On. The mic button on the wheel starts and stops listening.</string>

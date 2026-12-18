@@ -43,6 +43,7 @@
     <string name="banner_inside_temperature">Считываю температуру в салоне</string>
     <string name="banner_air_quality">Считываю качество воздуха</string>
     <string name="banner_volume">Считываю громкость</string>
+    <string name="banner_web_search">Поиск в Baidu</string>
     <string name="banner_passenger_open">Открываю %1$s на экране пассажира</string>
     <string name="banner_passenger_close">Закрываю приложения на экране пассажира</string>
     <string name="banner_passenger_home">Экран пассажира: домой</string>
@@ -80,21 +81,21 @@
     <string name="err_mic_off">Доступ к микрофону выключен — откройте BYD Assistant NG, чтобы разрешить его</string>
     <string name="err_finish_setup">Сначала завершите настройку BYD Assistant NG</string>
     <string name="fail_no_network">Нет подключения к интернету — проверьте сеть или точку доступа телефона</string>
-    <string name="fail_api_key">Gemini отклонил запрос — проверьте ключ API в настройках</string>
-    <string name="fail_busy">Gemini занят или достиг лимита — повторите через минуту</string>
+    <string name="fail_api_key">API отклонил запрос — проверьте ключ API в настройках</string>
+    <string name="fail_busy">API занят или превышен лимит — попробуйте через мгновение</string>
     <string name="fail_generic">Не удалось установить голосовое соединение — повторите попытку</string>
-    <string name="fail_no_key">Добавьте ключ API Gemini в настройках BYD Assistant NG</string>
+    <string name="fail_no_key">Добавьте ключ API в настройках BYD Assistant NG</string>
     <string name="err_mic_reopen">Не удалось снова открыть микрофон.</string>
     <string name="fail_lost">Голосовое соединение потеряно</string>
-    <string name="classic_no_key">Ключ API Gemini ещё не задан — добавьте его в настройках.</string>
+    <string name="classic_no_key">Ключ API ещё не настроен — добавьте его в настройках.</string>
     <string name="classic_cant_read">Не удалось прочитать запись.</string>
-    <string name="classic_empty_reply">Пустой ответ от Gemini.</string>
-    <string name="classic_key_rejected">Gemini отклонил ключ API — проверьте его в настройках.</string>
-    <string name="classic_permission_denied">Google запретил доступ для проекта этого ключа%1$s. Повторный ввод ключа не поможет — используйте ключ из другого проекта или проверьте AI Studio.</string>
-    <string name="classic_rate_limited">Gemini ограничивает запросы — повторите чуть позже.</string>
-    <string name="classic_network">Не удалось связаться с Gemini — проверьте соединение.</string>
-    <string name="classic_provider_error">Gemini вернул ошибку.</string>
-    <string name="classic_empty_response">Gemini вернул пустой ответ.</string>
+    <string name="classic_empty_reply">Пустой ответ от API.</string>
+    <string name="classic_key_rejected">API отклонил ключ — проверьте его в настройках.</string>
+    <string name="classic_permission_denied">API отказал в доступе для проекта этого ключа%1$s. Повторный ввод ключа не поможет — используйте ключ из другого проекта или проверьте консоль поставщика.</string>
+    <string name="classic_rate_limited">API ограничивает частоту запросов — попробуйте чуть позже.</string>
+    <string name="classic_network">Не удалось связаться с API — проверьте подключение.</string>
+    <string name="classic_provider_error">API вернул ошибку.</string>
+    <string name="classic_empty_response">API вернул пустой ответ.</string>
 
     <!-- Settings -->
     <string name="settings_title">Настройки</string>
@@ -113,6 +114,7 @@
     <string name="app_language_russian">Русский</string>
     <string name="app_language_polish">Polski</string>
     <string name="app_language_indonesian">Bahasa Indonesia</string>
+    <string name="app_language_chinese">简体中文</string>
     <string name="assistant_language_title">Язык ответов</string>
     <string name="assistant_language_hint">Язык, на котором отвечает ассистент. «Авто» — на том языке, на котором вы говорите.</string>
     <string name="language_auto">Авто</string>
@@ -121,6 +123,7 @@
     <string name="language_russian">Русский</string>
     <string name="language_polish">Польский</string>
     <string name="language_indonesian">Индонезийский</string>
+    <string name="language_chinese">Китайский</string>
     <string name="dialect_title">Диалект арабского</string>
     <string name="dialect_hint">Какой арабский используется, когда ассистент отвечает по-арабски. «Как у меня» подстраивается под вашу речь. Вступает в силу со следующего разговора.</string>
     <string name="dialect_match">Как у меня</string>
@@ -133,8 +136,8 @@
     <string name="voice_default">По умолчанию</string>
     <string name="voice_hint">Голос ассистента. Вступает в силу со следующего разговора — начните его и послушайте.</string>
     <string name="web_search_title">Поиск в интернете</string>
-    <string name="web_search_desc">Позволяет ассистенту искать информацию в Google — новости, погоду, результаты матчей, цены, — когда вы спрашиваете о том, чего он сам не знает. Ваш вопрос отправляется в Google Поиск. Вступает в силу со следующего разговора.</string>
-    <string name="web_search_note">Требуется платный тариф Gemini (для вашего ключа API должна быть включена оплата). С бесплатным ключом Google отклоняет такой запрос, и ассистент продолжает отвечать без поиска.</string>
+    <string name="web_search_desc">Позволяет ассистенту искать информацию в Baidu — новости, погоду, результаты матчей, цены, — когда вы спрашиваете о том, чего он сам не знает. Ваш вопрос отправляется в поиск Baidu. Вступает в силу со следующего разговора.</string>
+    <string name="web_search_note">Вопросы отправляются в поиск Baidu (baidu.com) через интернет. Работает с обоими форматами API.</string>
     <string name="wheel_title">Кнопка на руле</string>
     <string name="wheel_off">Выключено. Включите, чтобы начинать прослушивание кнопкой микрофона на руле. Приложение следит только за этой кнопкой.</string>
     <string name="wheel_turning_on">Включаю…</string>
@@ -220,10 +223,29 @@
     <string name="autostart_confirmed">Вы открывали экран автозапуска головного устройства с момента последнего обновления. Если кнопка на руле перестанет реагировать после сна или перезапуска автомобиля, убедитесь, что переключатель этого приложения там выключен.</string>
     <string name="autostart_unconfirmed">Не подтверждено. Откройте экран автозапуска головного устройства и выключите переключатель этого приложения, чтобы головное устройство могло запускать приложение само. Иначе оно может закрывать приложение, когда автомобиль засыпает или перезапускается, и кнопка на руле перестанет работать, пока вы снова не откроете приложение.</string>
     <string name="autostart_open">Открыть настройки автозапуска</string>
-    <string name="api_key_title">Ключ API Gemini</string>
-    <string name="api_key_saved">Ключ сохранён.</string>
-    <string name="api_key_none">Ключ не сохранён — ассистент пока не может связаться с Gemini.</string>
+    <string name="api_key_title">Адрес API и ключ</string>
+    <string name="api_key_saved">Адрес и ключ сохранены.</string>
+    <string name="api_key_none">Ключ API не сохранён — ассистент пока не может подключиться.</string>
     <string name="api_key_new_label">Новый ключ API</string>
+    <string name="api_endpoint_label">Адрес API</string>
+    <string name="api_endpoint_hint">Базовый адрес API, совместимого с Gemini. Например: https://generativelanguage.googleapis.com/v1beta</string>
+    <string name="api_endpoint_invalid">Введите корректный адрес http(s).</string>
+    <string name="api_saved_endpoint">Сохранено · %1$s</string>
+    <string name="api_format_doubao">Doubao WS (реальное время)</string>
+    <string name="api_endpoint_hint_doubao">WebSocket-адрес полно-дуплексного голоса Doubao в реальном времени. Например: wss://openspeech.bytedance.com/api/v3/duplex/realtime/dialogue</string>
+    <string name="doubao_app_id_label">App ID (старая консоль, необязательно)</string>
+    <string name="doubao_auth_hint">Новая консоль: достаточно ключа API. Старая консоль: укажите App ID, а Access Token вставьте в поле ключа API.</string>
+    <string name="doubao_voice_label">ID голоса</string>
+    <string name="doubao_voice_hint">ID голоса Doubao, например zh_female_vv_jupiter_bigtts</string>
+    <string name="doubao_model_hint">Модель Doubao в реальном времени, по умолчанию 1.2.6.1</string>
+    <string name="doubao_voice_required">Введите ID голоса.</string>
+    <string name="api_format_title">Формат API</string>
+    <string name="api_format_hint">Формат запросов, который использует ваш адрес API.</string>
+    <string name="api_format_gemini">Совместимый с Gemini</string>
+    <string name="api_format_openai">Совместимый с OpenAI</string>
+    <string name="api_model_label">Модель</string>
+    <string name="api_model_required">Введите название модели.</string>
+    <string name="api_endpoint_hint_openai">Базовый адрес API, совместимого с OpenAI. Например: https://api.openai.com/v1</string>
     <string name="updates_title">Обновления</string>
     <!-- Updates, advanced settings and the API-key link -->
     <string name="api_key_get_text">Чтобы получить ключ Google AI Studio, %1$s.</string>
@@ -348,7 +370,7 @@
     <string name="key_no_press">Нажатие кнопки не обнаружено — повторите попытку.</string>
     <string name="key_service_not_running">Служба кнопки на руле не запущена — сначала включите её в настройках специальных возможностей.</string>
     <string name="api_enter_key">Сначала введите ключ.</string>
-    <string name="api_saved">Ключ API сохранён.</string>
+    <string name="api_saved">Настройки API сохранены.</string>
     <string name="api_save_failed">Не удалось сохранить ключ API — повторите попытку.</string>
     <string name="api_cleared">Ключ API удалён.</string>
 
@@ -356,9 +378,9 @@
     <string name="onb_welcome">Добро пожаловать</string>
     <string name="onb_intro">Несколько вещей, которые нужны ассистенту, чтобы он смог отвечать голосом.</string>
     <string name="onb_api_label">Ключ API</string>
-    <string name="onb_api_note">Из Google AI Studio. Хранится на устройстве в зашифрованном виде и отправляется только в API Google.</string>
+    <string name="onb_api_note">Хранится на устройстве в зашифрованном виде и отправляется только по указанному выше адресу API. Получите ключ у поставщика API (Google AI Studio для Gemini, OpenAI для OpenAI, консоль Volcano Engine для Doubao).</string>
     <string name="onb_get_started">Начать</string>
-    <string name="onb_enter_key">Введите ключ API Gemini.</string>
+    <string name="onb_enter_key">Введите ключ API.</string>
 
     <!-- Logs -->
     <string name="log_app_title">Журнал приложения</string>
@@ -418,7 +440,7 @@
     <string name="wheel_button_row">Кнопка микрофона</string>
     <string name="autostart_notice">Автозапуск после перезагрузки не подтверждён. Откройте экран автозапуска головного устройства и выключите переключатель этого приложения, иначе ассистент может перестать работать после сна или перезапуска автомобиля.</string>
     <string name="status_assistant">Ключ сохранён · %1$s</string>
-    <string name="status_no_key">Ключа Gemini пока нет</string>
+    <string name="status_no_key">Ключа API пока нет</string>
     <string name="status_talk_over_on">Говорить поверх: вкл</string>
     <string name="status_talk_over_off">Говорить поверх: выкл</string>
     <string name="status_memories">В памяти: %1$d</string>
@@ -436,7 +458,7 @@
     <string name="setup_rail_title">Настройка</string>
     <string name="setup_name_language">Язык</string>
     <string name="setup_name_microphone">Микрофон</string>
-    <string name="setup_name_key">Ключ Gemini</string>
+    <string name="setup_name_key">Ключ API</string>
     <string name="setup_name_wheel">Кнопка на руле</string>
     <string name="setup_name_autostart">Автозапуск</string>
     <string name="setup_name_done">Готово</string>
@@ -459,8 +481,8 @@
     <string name="setup_notif_row">Уведомления</string>
     <string name="setup_notif_desc">Позволяет приложению сообщать о выходе новой версии.</string>
     <string name="setup_notif_button">Разрешить</string>
-    <string name="setup_key_title">Ключ API Gemini</string>
-    <string name="setup_key_body">Gemini — это ИИ, который слушает и отвечает. Вставьте ключ из Google AI Studio.</string>
+    <string name="setup_key_title">Адрес API и ключ</string>
+    <string name="setup_key_body">Ассистент отправляет запросы в настроенный вами API. Выберите его формат, затем укажите адрес запросов, модель (для OpenAI) и соответствующий ключ API.</string>
     <string name="setup_wheel_title">Кнопка на руле</string>
     <string name="setup_wheel_body">Запускайте и останавливайте ассистента кнопкой микрофона на руле, не касаясь экрана.</string>
     <string name="setup_wheel_on">Включено. Кнопка микрофона на руле запускает и останавливает прослушивание.</string>

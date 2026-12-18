@@ -121,8 +121,11 @@ object VehicleShellHelper {
     private fun execute(args: List<String>, controller: () -> ReflectionVehicleController): VehicleDispatchResult {
         // Clears the window, sunroof and sunshade targets left in the car (see [TargetRelease]); it takes no arguments.
         if (args.firstOrNull() == TargetRelease.HELPER_COMMAND) return runBlocking { controller().releaseTargets() }
-        // The drive mode command is not a registry entry (the registry's denylist stays as it is): it is answered here.
-        if (args.firstOrNull() == DriveModeCommand.NAME) return DriveModeCommand.run(args.drop(1))
+        // Drive mode requests are hard-disabled by default, with the same restriction as engine commands.
+        if (args.firstOrNull() == DriveModeCommand.NAME) {
+            return if (DriveModeControl.REQUESTS_ENABLED) DriveModeCommand.run(args.drop(1))
+            else VehicleDispatchResult.Blocked("drive mode requests are disabled")
+        }
         // The passenger screen: "fse <action> ...". Its own command set (see PassengerScreenCommand), not the registry.
         if (args.firstOrNull() == PassengerScreenCommand.NAME) return PassengerScreenCommand.run(args.drop(1))
         // The instrument cluster: "cluster <action> ...", an experimental feature (it turns BYD Maps on and off), and

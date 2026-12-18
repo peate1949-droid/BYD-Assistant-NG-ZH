@@ -196,8 +196,8 @@ To add a language:
 
 Brand names such as the app name are not translated.
 
-The README exists in English ([README.md](README.md)), Arabic ([README.ar.md](README.ar.md)), Russian
-([README.ru.md](README.ru.md)) and Polish ([README.pl.md](README.pl.md)); each links to the others at the top. When you
+The README exists in Simplified Chinese ([README.md](README.md)), English ([README_EN.md](README_EN.md)), Arabic
+([README.ar.md](README.ar.md)), Russian ([README.ru.md](README.ru.md)) and Polish ([README.pl.md](README.pl.md)); each links to the others at the top. When you
 change a feature description in one, change the others too — the translated ones name the settings exactly as the app's
 own strings do.
 

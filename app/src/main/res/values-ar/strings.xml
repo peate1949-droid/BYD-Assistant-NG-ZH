@@ -43,6 +43,7 @@
     <string name="banner_inside_temperature">جارٍ قراءة درجة الحرارة الداخلية</string>
     <string name="banner_air_quality">جارٍ قراءة جودة الهواء</string>
     <string name="banner_volume">جارٍ قراءة مستوى الصوت</string>
+    <string name="banner_web_search">جارٍ البحث في Baidu</string>
     <string name="banner_passenger_open">جارٍ فتح %1$s على شاشة الراكب</string>
     <string name="banner_passenger_close">جارٍ إغلاق التطبيقات على شاشة الراكب</string>
     <string name="banner_passenger_home">شاشة الراكب: الرئيسية</string>
@@ -80,21 +81,21 @@
     <string name="err_mic_off">إذن الميكروفون غير ممنوح — افتح تطبيق BYD Assistant NG لمنحه</string>
     <string name="err_finish_setup">أكمل إعداد BYD Assistant NG أولاً</string>
     <string name="fail_no_network">لا يوجد اتصال بالإنترنت — تحقق من الشبكة أو من نقطة اتصال هاتفك</string>
-    <string name="fail_api_key">رفض Gemini الطلب — تحقق من مفتاح API في الإعدادات</string>
-    <string name="fail_busy">Gemini مشغول أو تجاوز الحد المسموح — حاول بعد قليل</string>
+    <string name="fail_api_key">رفضت واجهة API الطلب — تحقق من مفتاح API في الإعدادات</string>
+    <string name="fail_busy">واجهة API مشغولة أو تجاوزت حدّها — حاول مجدداً بعد لحظات</string>
     <string name="fail_generic">فشل الاتصال الصوتي — حاول مرة أخرى</string>
-    <string name="fail_no_key">أضف مفتاح Gemini API في إعدادات BYD Assistant NG</string>
+    <string name="fail_no_key">أضف مفتاح API في إعدادات BYD Assistant NG</string>
     <string name="err_mic_reopen">تعذّرت إعادة فتح الميكروفون.</string>
     <string name="fail_lost">انقطع الاتصال الصوتي</string>
-    <string name="classic_no_key">لم يُضبط مفتاح Gemini API بعد — أضفه في الإعدادات.</string>
+    <string name="classic_no_key">لم يُضبط مفتاح API بعد — أضف واحداً في الإعدادات.</string>
     <string name="classic_cant_read">تعذّرت قراءة التسجيل.</string>
-    <string name="classic_empty_reply">رد فارغ من Gemini.</string>
-    <string name="classic_key_rejected">رفض Gemini مفتاح API — تحقق منه في الإعدادات.</string>
-    <string name="classic_permission_denied">رفضت Google الوصول لمشروع هذا المفتاح%1$s. إعادة إدخال المفتاح لن تفيد — استخدم مفتاحاً من مشروع آخر أو راجع AI Studio.</string>
-    <string name="classic_rate_limited">يحدّ Gemini من عدد الطلبات — حاول بعد قليل.</string>
-    <string name="classic_network">تعذّر الوصول إلى Gemini — تحقق من الاتصال.</string>
-    <string name="classic_provider_error">أعاد Gemini خطأً.</string>
-    <string name="classic_empty_response">أعاد Gemini رداً فارغاً.</string>
+    <string name="classic_empty_reply">ردّ فارغ من API.</string>
+    <string name="classic_key_rejected">رفضت واجهة API المفتاح — تحقق منه في الإعدادات.</string>
+    <string name="classic_permission_denied">رفضت واجهة API الوصول لمشروع هذا المفتاح%1$s. إعادة إدخال المفتاح لن تفيد — استخدم مفتاحاً من مشروع آخر أو تحقق من وحدة تحكم المزوّد.</string>
+    <string name="classic_rate_limited">واجهة API تحدّ من معدل الطلبات — حاول بعد قليل.</string>
+    <string name="classic_network">تعذّر الوصول إلى API — تحقق من الاتصال.</string>
+    <string name="classic_provider_error">أعادت واجهة API خطأً.</string>
+    <string name="classic_empty_response">أعادت واجهة API استجابة فارغة.</string>
 
     <!-- Settings -->
     <string name="settings_title">الإعدادات</string>
@@ -113,6 +114,7 @@
     <string name="app_language_russian">Русский</string>
     <string name="app_language_polish">Polski</string>
     <string name="app_language_indonesian">Bahasa Indonesia</string>
+    <string name="app_language_chinese">简体中文</string>
     <string name="assistant_language_title">لغة الرد</string>
     <string name="assistant_language_hint">اللغة التي يجيب بها المساعد. «تلقائي» يتبع اللغة التي تتحدث بها.</string>
     <string name="language_auto">تلقائي</string>
@@ -121,6 +123,7 @@
     <string name="language_russian">الروسية</string>
     <string name="language_polish">البولندية</string>
     <string name="language_indonesian">الإندونيسية</string>
+    <string name="language_chinese">الصينية</string>
     <string name="dialect_title">اللهجة العربية</string>
     <string name="dialect_hint">اللهجة التي يتحدث بها عندما يرد بالعربية. «مثلي» يتبع طريقة كلامك. يسري التغيير في المحادثة التالية.</string>
     <string name="dialect_match">مثلي</string>
@@ -133,8 +136,8 @@
     <string name="voice_default">الافتراضي</string>
     <string name="voice_hint">صوت المساعد. يسري التغيير في المحادثة التالية — ابدأ محادثة واستمع.</string>
     <string name="web_search_title">البحث على الويب</string>
-    <string name="web_search_desc">يتيح للمساعد البحث في Google — الأخبار والطقس والنتائج والأسعار — عندما تسأله عما لا يعرفه. ما تسأل عنه يُرسل إلى بحث Google. يسري التغيير في المحادثة التالية.</string>
-    <string name="web_search_note">يتطلب خطة Gemini مدفوعة (تفعيل الفوترة لمفتاح API). مع مفتاح مجاني ترفضه Google ويتابع المساعد دون بحث.</string>
+    <string name="web_search_desc">يتيح للمساعد البحث في Baidu — الأخبار والطقس والنتائج والأسعار — عندما تسأله عما لا يعرفه. ما تسأل عنه يُرسل إلى بحث Baidu. يسري التغيير في المحادثة التالية.</string>
+    <string name="web_search_note">تُرسل الأسئلة إلى بحث Baidu (baidu.com) عبر الإنترنت. يعمل مع تنسيقي API.</string>
     <string name="wheel_title">زر المقود</string>
     <string name="wheel_off">متوقف. شغّله لتبدأ الاستماع بزر الميكروفون في المقود. يراقب هذا الزر فقط.</string>
     <string name="wheel_turning_on">جارٍ التشغيل…</string>
@@ -220,10 +223,29 @@
     <string name="autostart_confirmed">فتحتَ شاشة التشغيل التلقائي في الوحدة منذ آخر تحديث. إذا توقف زر المقود عن الاستجابة بعد نوم السيارة أو إعادة تشغيلها، فتأكد أن مفتاح هذا التطبيق مُطفأ هناك.</string>
     <string name="autostart_unconfirmed">غير مؤكد. افتح شاشة التشغيل التلقائي في الوحدة وأطفئ مفتاح هذا التطبيق ليتمكن النظام من تشغيله تلقائياً؛ وإلا قد يغلقه عند نوم السيارة أو إعادة تشغيلها، فيتوقف زر المقود حتى تفتح التطبيق مجدداً.</string>
     <string name="autostart_open">فتح إعدادات التشغيل التلقائي</string>
-    <string name="api_key_title">مفتاح Gemini API</string>
-    <string name="api_key_saved">يوجد مفتاح محفوظ.</string>
-    <string name="api_key_none">لا يوجد مفتاح — لا يستطيع المساعد التحدث مع Gemini بعد.</string>
+    <string name="api_key_title">عنوان طلب API والمفتاح</string>
+    <string name="api_key_saved">تم حفظ العنوان والمفتاح.</string>
+    <string name="api_key_none">لم يُحفظ مفتاح API — لا يستطيع المساعد الاتصال بعد.</string>
     <string name="api_key_new_label">مفتاح API جديد</string>
+    <string name="api_endpoint_label">عنوان طلب API</string>
+    <string name="api_endpoint_hint">عنوان أساس واجهة API متوافقة مع Gemini. مثال: https://generativelanguage.googleapis.com/v1beta</string>
+    <string name="api_endpoint_invalid">أدخل عنوان URL صالحاً يبدأ بـ http(s).</string>
+    <string name="api_saved_endpoint">محفوظ · %1$s</string>
+    <string name="api_format_doubao">WS فوري من Doubao</string>
+    <string name="api_endpoint_hint_doubao">عنوان WebSocket للصوت الفوري ثنائي الاتجاه من Doubao. مثال: wss://openspeech.bytedance.com/api/v3/duplex/realtime/dialogue</string>
+    <string name="doubao_app_id_label">App ID (وحدة التحكم القديمة، اختياري)</string>
+    <string name="doubao_auth_hint">وحدة التحكم الجديدة: يكفي مفتاح API. وحدة التحكم القديمة: أدخل App ID وضع Access Token في حقل مفتاح API.</string>
+    <string name="doubao_voice_label">معرّف الصوت</string>
+    <string name="doubao_voice_hint">معرّف صوت Doubao، مثال: zh_female_vv_jupiter_bigtts</string>
+    <string name="doubao_model_hint">نموذج Doubao الفوري، الافتراضي 1.2.6.1</string>
+    <string name="doubao_voice_required">أدخل معرّف الصوت.</string>
+    <string name="api_format_title">تنسيق API</string>
+    <string name="api_format_hint">تنسيق الطلب الذي يستخدمه عنوان API.</string>
+    <string name="api_format_gemini">متوافق مع Gemini</string>
+    <string name="api_format_openai">متوافق مع OpenAI</string>
+    <string name="api_model_label">اسم النموذج</string>
+    <string name="api_model_required">أدخل اسم النموذج.</string>
+    <string name="api_endpoint_hint_openai">عنوان أساس لواجهة API متوافقة مع OpenAI. مثال: https://api.openai.com/v1</string>
     <string name="updates_title">التحديثات</string>
     <!-- Updates, advanced settings and the API-key link -->
     <string name="api_key_get_text">لإنشاء مفتاح Google AI Studio الخاص بك، %1$s.</string>
@@ -348,7 +370,7 @@
     <string name="key_no_press">لم يُرصد ضغط على أي زر — حاول مجدداً.</string>
     <string name="key_service_not_running">خدمة زر المقود لا تعمل — شغّلها من إعدادات إمكانية الوصول أولاً.</string>
     <string name="api_enter_key">أدخل المفتاح أولاً.</string>
-    <string name="api_saved">تم حفظ مفتاح API.</string>
+    <string name="api_saved">تم حفظ إعدادات API.</string>
     <string name="api_save_failed">تعذّر حفظ مفتاح API — حاول مجدداً.</string>
     <string name="api_cleared">تم مسح مفتاح API.</string>
 
@@ -356,9 +378,9 @@
     <string name="onb_welcome">أهلاً بك</string>
     <string name="onb_intro">بضعة أمور يحتاجها هذا المساعد ليتمكن من الرد عليك.</string>
     <string name="onb_api_label">مفتاح API</string>
-    <string name="onb_api_note">من Google AI Studio. يُخزَّن مشفّراً على الجهاز ولا يُرسل إلى أي جهة سوى واجهة Google.</string>
+    <string name="onb_api_note">يُخزَّن مشفّراً على هذا الجهاز ويُرسل فقط إلى عنوان API أعلاه. احصل على المفتاح من مزوّد API (Google AI Studio لـ Gemini، وOpenAI لـ OpenAI، ووحدة تحكم Volcano Engine لـ Doubao).</string>
     <string name="onb_get_started">ابدأ</string>
-    <string name="onb_enter_key">أدخل مفتاح Gemini API.</string>
+    <string name="onb_enter_key">أدخل مفتاح API.</string>
 
     <!-- Logs -->
     <string name="log_app_title">سجل التطبيق</string>
@@ -418,7 +440,7 @@
     <string name="wheel_button_row">زر الميكروفون</string>
     <string name="autostart_notice">لم يتأكد التشغيل التلقائي بعد إعادة التشغيل. افتح شاشة التشغيل التلقائي في الوحدة وأطفئ مفتاح هذا التطبيق، وإلا قد يتوقف المساعد عن العمل بعد نوم السيارة أو إعادة تشغيلها.</string>
     <string name="status_assistant">المفتاح محفوظ · %1$s</string>
-    <string name="status_no_key">لا يوجد مفتاح Gemini بعد</string>
+    <string name="status_no_key">لا يوجد مفتاح API بعد</string>
     <string name="status_talk_over_on">مقاطعة المساعد: مفعّلة</string>
     <string name="status_talk_over_off">مقاطعة المساعد: متوقفة</string>
     <string name="status_memories">عناصر محفوظة: %1$d</string>
@@ -436,7 +458,7 @@
     <string name="setup_rail_title">الإعداد</string>
     <string name="setup_name_language">اللغة</string>
     <string name="setup_name_microphone">الميكروفون</string>
-    <string name="setup_name_key">مفتاح Gemini</string>
+    <string name="setup_name_key">مفتاح API</string>
     <string name="setup_name_wheel">زر المقود</string>
     <string name="setup_name_autostart">التشغيل التلقائي</string>
     <string name="setup_name_done">جاهز</string>
@@ -459,8 +481,8 @@
     <string name="setup_notif_row">الإشعارات</string>
     <string name="setup_notif_desc">ليخبرك التطبيق عند توفر إصدار جديد.</string>
     <string name="setup_notif_button">سماح</string>
-    <string name="setup_key_title">مفتاح Gemini API</string>
-    <string name="setup_key_body">Gemini هو الذكاء الاصطناعي الذي يستمع ويجيب. الصق مفتاحاً من Google AI Studio.</string>
+    <string name="setup_key_title">عنوان طلب API والمفتاح</string>
+    <string name="setup_key_body">يرسل المساعد الطلبات إلى API الذي تعدّه. اختر تنسيقه ثم أدخل عنوان الطلب والنموذج (لـ OpenAI) ومفتاح API المطابق.</string>
     <string name="setup_wheel_title">زر المقود</string>
     <string name="setup_wheel_body">ابدأ المساعد وأوقفه بزر الميكروفون في المقود دون لمس الشاشة.</string>
     <string name="setup_wheel_on">يعمل. زر الميكروفون في المقود يبدأ الاستماع ويوقفه.</string>

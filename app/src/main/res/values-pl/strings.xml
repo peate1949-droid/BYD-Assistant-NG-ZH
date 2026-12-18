@@ -43,6 +43,7 @@
     <string name="banner_inside_temperature">Odczyt temperatury w środku</string>
     <string name="banner_air_quality">Odczyt jakości powietrza</string>
     <string name="banner_volume">Odczyt głośności</string>
+    <string name="banner_web_search">Wyszukiwanie w Baidu</string>
     <string name="banner_passenger_open">Otwieram na ekranie pasażera: %1$s</string>
     <string name="banner_passenger_close">Zamykam aplikacje na ekranie pasażera</string>
     <string name="banner_passenger_home">Ekran pasażera: ekran główny</string>
@@ -80,21 +81,21 @@
     <string name="err_mic_off">Uprawnienie do mikrofonu jest wyłączone — otwórz BYD Assistant NG, aby je nadać</string>
     <string name="err_finish_setup">Najpierw dokończ konfigurację BYD Assistant NG</string>
     <string name="fail_no_network">Brak połączenia z internetem — sprawdź sieć lub hotspot w telefonie</string>
-    <string name="fail_api_key">Gemini odrzucił żądanie — sprawdź klucz API w Ustawieniach</string>
-    <string name="fail_busy">Gemini jest zajęty lub przekroczono limit — spróbuj za chwilę</string>
+    <string name="fail_api_key">API odrzuciło żądanie — sprawdź klucz API w ustawieniach</string>
+    <string name="fail_busy">API jest zajęte lub przekroczyło limit — spróbuj ponownie za chwilę</string>
     <string name="fail_generic">Połączenie głosowe nie powiodło się — spróbuj ponownie</string>
-    <string name="fail_no_key">Dodaj klucz API Gemini w ustawieniach BYD Assistant NG</string>
+    <string name="fail_no_key">Dodaj klucz API w ustawieniach BYD Assistant NG</string>
     <string name="err_mic_reopen">Nie udało się ponownie otworzyć mikrofonu.</string>
     <string name="fail_lost">Połączenie głosowe zostało utracone</string>
-    <string name="classic_no_key">Nie skonfigurowano jeszcze klucza API Gemini — dodaj go w Ustawieniach.</string>
+    <string name="classic_no_key">Nie skonfigurowano jeszcze klucza API — dodaj go w ustawieniach.</string>
     <string name="classic_cant_read">Nie udało się odczytać nagrania.</string>
-    <string name="classic_empty_reply">Pusta odpowiedź od Gemini.</string>
-    <string name="classic_key_rejected">Gemini odrzucił klucz API — sprawdź go w Ustawieniach.</string>
-    <string name="classic_permission_denied">Google odmówił dostępu projektowi tego klucza%1$s. Ponowne wpisanie klucza nie pomoże — użyj klucza z innego projektu lub sprawdź AI Studio.</string>
-    <string name="classic_rate_limited">Gemini ogranicza liczbę żądań — spróbuj za chwilę.</string>
-    <string name="classic_network">Nie udało się połączyć z Gemini — sprawdź połączenie.</string>
-    <string name="classic_provider_error">Gemini zwrócił błąd.</string>
-    <string name="classic_empty_response">Gemini zwrócił pustą odpowiedź.</string>
+    <string name="classic_empty_reply">Pusta odpowiedź API.</string>
+    <string name="classic_key_rejected">API odrzuciło klucz — sprawdź go w ustawieniach.</string>
+    <string name="classic_permission_denied">API odmówiło dostępu projektowi tego klucza%1$s. Ponowne wpisanie klucza nie pomoże — użyj klucza z innego projektu lub sprawdź konsolę dostawcy.</string>
+    <string name="classic_rate_limited">API ogranicza częstotliwość zapytań — spróbuj ponownie za chwilę.</string>
+    <string name="classic_network">Nie można połączyć się z API — sprawdź połączenie.</string>
+    <string name="classic_provider_error">API zwróciło błąd.</string>
+    <string name="classic_empty_response">API zwróciło pustą odpowiedź.</string>
 
     <!-- Settings -->
     <string name="settings_title">Ustawienia</string>
@@ -113,6 +114,7 @@
     <string name="app_language_russian">Русский</string>
     <string name="app_language_polish">Polski</string>
     <string name="app_language_indonesian">Bahasa Indonesia</string>
+    <string name="app_language_chinese">简体中文</string>
     <string name="assistant_language_title">Język odpowiedzi</string>
     <string name="assistant_language_hint">Język, w którym odpowiada asystent. „Auto” oznacza język, w którym mówisz.</string>
     <string name="language_auto">Auto</string>
@@ -121,6 +123,7 @@
     <string name="language_russian">Rosyjski</string>
     <string name="language_polish">Polski</string>
     <string name="language_indonesian">Indonezyjski</string>
+    <string name="language_chinese">Chiński</string>
     <string name="dialect_title">Dialekt arabski</string>
     <string name="dialect_hint">Jakim arabskim mówi asystent, gdy odpowiada po arabsku. „Jak ja” dopasowuje się do Twojej mowy. Zmiana zadziała od następnej rozmowy.</string>
     <string name="dialect_match">Jak ja</string>
@@ -133,8 +136,8 @@
     <string name="voice_default">Domyślny</string>
     <string name="voice_hint">Głos asystenta. Zmiana zadziała od następnej rozmowy — zacznij ją i posłuchaj.</string>
     <string name="web_search_title">Wyszukiwanie w internecie</string>
-    <string name="web_search_desc">Pozwala asystentowi szukać w Google — wiadomości, pogody, wyników meczów, cen — gdy pytasz o coś, czego sam nie wie. To, o co pytasz, jest wysyłane do Wyszukiwarki Google. Zmiana zadziała od następnej rozmowy.</string>
-    <string name="web_search_note">Wymaga płatnego planu Gemini (włączone rozliczenia dla Twojego klucza API). Na darmowym kluczu Google odmawia, a asystent odpowiada dalej bez wyszukiwania.</string>
+    <string name="web_search_desc">Pozwala asystentowi szukać w Baidu — wiadomości, pogody, wyników meczów, cen — gdy pytasz o coś, czego sam nie wie. To, o co pytasz, jest wysyłane do wyszukiwarki Baidu. Zmiana zadziała od następnej rozmowy.</string>
+    <string name="web_search_note">Pytania są wysyłane przez internet do wyszukiwarki Baidu (baidu.com). Działa z oboma formatami API.</string>
     <string name="wheel_title">Przycisk na kierownicy</string>
     <string name="wheel_off">Wyłączony. Włącz, aby zaczynać nasłuchiwanie przyciskiem mikrofonu na kierownicy. Obserwuje tylko ten jeden przycisk.</string>
     <string name="wheel_turning_on">Włączanie…</string>
@@ -220,10 +223,29 @@
     <string name="autostart_confirmed">Od ostatniej aktualizacji ekran autostartu jednostki głównej został otwarty. Jeśli przycisk na kierownicy przestanie reagować po uśpieniu lub ponownym uruchomieniu samochodu, upewnij się, że przełącznik tej aplikacji jest tam wyłączony.</string>
     <string name="autostart_unconfirmed">Niepotwierdzone. Otwórz ekran autostartu jednostki głównej i wyłącz przełącznik tej aplikacji, aby jednostka mogła uruchamiać aplikację sama. W przeciwnym razie może ją zamykać, gdy samochód zasypia lub uruchamia się ponownie, co wyłącza przycisk na kierownicy, dopóki znowu nie otworzysz aplikacji.</string>
     <string name="autostart_open">Otwórz ustawienia autostartu</string>
-    <string name="api_key_title">Klucz API Gemini</string>
-    <string name="api_key_saved">Klucz jest zapisany.</string>
-    <string name="api_key_none">Brak zapisanego klucza — asystent nie może jeszcze połączyć się z Gemini.</string>
+    <string name="api_key_title">Adres API i klucz</string>
+    <string name="api_key_saved">Adres i klucz są zapisane.</string>
+    <string name="api_key_none">Nie zapisano klucza API — asystent nie może jeszcze się połączyć.</string>
     <string name="api_key_new_label">Nowy klucz API</string>
+    <string name="api_endpoint_label">Adres API</string>
+    <string name="api_endpoint_hint">Adres bazowy API zgodnego z Gemini. Przykład: https://generativelanguage.googleapis.com/v1beta</string>
+    <string name="api_endpoint_invalid">Wpisz poprawny adres http(s).</string>
+    <string name="api_saved_endpoint">Zapisano · %1$s</string>
+    <string name="api_format_doubao">Doubao WS na żywo</string>
+    <string name="api_endpoint_hint_doubao">Adres WebSocket pełnodupleksowego głosu Doubao w czasie rzeczywistym. Przykład: wss://openspeech.bytedance.com/api/v3/duplex/realtime/dialogue</string>
+    <string name="doubao_app_id_label">App ID (stara konsola, opcjonalnie)</string>
+    <string name="doubao_auth_hint">Nowa konsola: wystarczy klucz API. Stara konsola: podaj App ID, a Access Token wpisz w polu klucza API.</string>
+    <string name="doubao_voice_label">ID głosu</string>
+    <string name="doubao_voice_hint">ID głosu Doubao, np. zh_female_vv_jupiter_bigtts</string>
+    <string name="doubao_model_hint">Model czasu rzeczywistego Doubao, domyślnie 1.2.6.1</string>
+    <string name="doubao_voice_required">Wpisz ID głosu.</string>
+    <string name="api_format_title">Format API</string>
+    <string name="api_format_hint">Format zapytań używany przez Twój adres API.</string>
+    <string name="api_format_gemini">Zgodny z Gemini</string>
+    <string name="api_format_openai">Zgodny z OpenAI</string>
+    <string name="api_model_label">Nazwa modelu</string>
+    <string name="api_model_required">Wpisz nazwę modelu.</string>
+    <string name="api_endpoint_hint_openai">Adres bazowy API zgodnego z OpenAI. Przykład: https://api.openai.com/v1</string>
     <string name="updates_title">Aktualizacje</string>
     <!-- Updates, advanced settings and the API-key link -->
     <string name="api_key_get_text">Aby wygenerować klucz Google AI Studio, %1$s.</string>
@@ -348,7 +370,7 @@
     <string name="key_no_press">Nie wykryto naciśnięcia przycisku — spróbuj ponownie.</string>
     <string name="key_service_not_running">Usługa przycisku na kierownicy nie działa — najpierw włącz ją w ustawieniach ułatwień dostępu.</string>
     <string name="api_enter_key">Najpierw wpisz klucz.</string>
-    <string name="api_saved">Klucz API zapisany.</string>
+    <string name="api_saved">Ustawienia API zapisane.</string>
     <string name="api_save_failed">Nie udało się zapisać klucza API — spróbuj ponownie.</string>
     <string name="api_cleared">Klucz API usunięty.</string>
 
@@ -356,9 +378,9 @@
     <string name="onb_welcome">Witaj</string>
     <string name="onb_intro">Kilka rzeczy, których asystent potrzebuje, zanim będzie mógł odpowiadać głosem.</string>
     <string name="onb_api_label">Klucz API</string>
-    <string name="onb_api_note">Z Google AI Studio. Przechowywany na urządzeniu w postaci zaszyfrowanej i wysyłany wyłącznie do API Google.</string>
+    <string name="onb_api_note">Przechowywany na urządzeniu w postaci zaszyfrowanej i wysyłany wyłącznie na powyższy adres API. Klucz pobierz od dostawcy API (Google AI Studio dla Gemini, OpenAI dla OpenAI, konsola Volcano Engine dla Doubao).</string>
     <string name="onb_get_started">Zaczynamy</string>
-    <string name="onb_enter_key">Wpisz klucz API Gemini.</string>
+    <string name="onb_enter_key">Wpisz klucz API.</string>
 
     <!-- Logs -->
     <string name="log_app_title">Dziennik aplikacji</string>
@@ -418,7 +440,7 @@
     <string name="wheel_button_row">Przycisk mikrofonu</string>
     <string name="autostart_notice">Autostart po ponownym uruchomieniu nie jest potwierdzony. Otwórz ekran autostartu jednostki głównej i wyłącz przełącznik tej aplikacji, inaczej asystent może przestać działać po uśpieniu lub ponownym uruchomieniu samochodu.</string>
     <string name="status_assistant">Klucz zapisany · %1$s</string>
-    <string name="status_no_key">Brak klucza Gemini</string>
+    <string name="status_no_key">Brak klucza API</string>
     <string name="status_talk_over_on">Wchodzenie w słowo: wł.</string>
     <string name="status_talk_over_off">Wchodzenie w słowo: wył.</string>
     <string name="status_memories">Zapamiętano: %1$d</string>
@@ -436,7 +458,7 @@
     <string name="setup_rail_title">Konfiguracja</string>
     <string name="setup_name_language">Język</string>
     <string name="setup_name_microphone">Mikrofon</string>
-    <string name="setup_name_key">Klucz Gemini</string>
+    <string name="setup_name_key">Klucz API</string>
     <string name="setup_name_wheel">Przycisk na kierownicy</string>
     <string name="setup_name_autostart">Autostart</string>
     <string name="setup_name_done">Gotowe</string>
@@ -459,8 +481,8 @@
     <string name="setup_notif_row">Powiadomienia</string>
     <string name="setup_notif_desc">Pozwala aplikacji powiadomić Cię o nowej wersji.</string>
     <string name="setup_notif_button">Zezwól</string>
-    <string name="setup_key_title">Klucz API Gemini</string>
-    <string name="setup_key_body">Gemini to sztuczna inteligencja, która słucha i odpowiada. Wklej klucz z Google AI Studio.</string>
+    <string name="setup_key_title">Adres API i klucz</string>
+    <string name="setup_key_body">Asystent wysyła zapytania do skonfigurowanego API. Wybierz jego format, a następnie podaj adres zapytań, model (dla OpenAI) i pasujący klucz API.</string>
     <string name="setup_wheel_title">Przycisk na kierownicy</string>
     <string name="setup_wheel_body">Uruchamiaj i zatrzymuj asystenta przyciskiem mikrofonu na kierownicy, bez dotykania ekranu.</string>
     <string name="setup_wheel_on">Włączony. Przycisk mikrofonu na kierownicy zaczyna i kończy nasłuchiwanie.</string>

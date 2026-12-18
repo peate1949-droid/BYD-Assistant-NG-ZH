@@ -47,6 +47,7 @@
     <string name="banner_inside_temperature">Membaca suhu kabin</string>
     <string name="banner_air_quality">Membaca kualitas udara</string>
     <string name="banner_volume">Membaca volume</string>
+    <string name="banner_web_search">Mencari di Baidu</string>
     <string name="banner_passenger_open">Membuka %1$s di layar penumpang</string>
     <string name="banner_passenger_close">Menutup aplikasi di layar penumpang</string>
     <string name="banner_passenger_home">Layar penumpang: beranda</string>
@@ -84,21 +85,21 @@
     <string name="err_mic_off">Izin mikrofon nonaktif — buka BYD Assistant NG untuk memberikannya</string>
     <string name="err_finish_setup">Selesaikan dulu penyiapan BYD Assistant NG</string>
     <string name="fail_no_network">Tidak ada koneksi internet — periksa jaringan atau hotspot ponsel Anda</string>
-    <string name="fail_api_key">Gemini menolak permintaan — periksa kunci API di Pengaturan</string>
-    <string name="fail_busy">Gemini sedang sibuk atau melebihi batas — coba lagi sebentar lagi</string>
+    <string name="fail_api_key">API menolak permintaan — periksa kunci API di Pengaturan</string>
+    <string name="fail_busy">API sedang sibuk atau melebihi batasnya — coba lagi sebentar lagi</string>
     <string name="fail_generic">Koneksi suara gagal — coba lagi</string>
-    <string name="fail_no_key">Tambahkan kunci API Gemini Anda di pengaturan BYD Assistant NG</string>
+    <string name="fail_no_key">Tambahkan kunci API di pengaturan BYD Assistant NG</string>
     <string name="err_mic_reopen">Tidak dapat membuka kembali mikrofon.</string>
     <string name="fail_lost">Koneksi suara terputus</string>
-    <string name="classic_no_key">Kunci API Gemini belum diatur — tambahkan di Pengaturan.</string>
+    <string name="classic_no_key">Belum ada kunci API yang dikonfigurasi — tambahkan di Pengaturan.</string>
     <string name="classic_cant_read">Tidak dapat membaca rekaman.</string>
-    <string name="classic_empty_reply">Balasan kosong dari Gemini.</string>
-    <string name="classic_key_rejected">Gemini menolak kunci API — periksa di Pengaturan.</string>
-    <string name="classic_permission_denied">Google menolak akses untuk proyek kunci ini%1$s. Memasukkan ulang kunci tidak akan membantu — gunakan kunci dari proyek lain atau periksa AI Studio.</string>
-    <string name="classic_rate_limited">Gemini sedang membatasi permintaan — coba lagi sebentar lagi.</string>
-    <string name="classic_network">Tidak dapat menghubungi Gemini — periksa koneksi.</string>
-    <string name="classic_provider_error">Gemini mengembalikan kesalahan.</string>
-    <string name="classic_empty_response">Gemini mengembalikan respons kosong.</string>
+    <string name="classic_empty_reply">Balasan kosong dari API.</string>
+    <string name="classic_key_rejected">API menolak kunci — periksa di Pengaturan.</string>
+    <string name="classic_permission_denied">API menolak akses untuk proyek kunci ini%1$s. Memasukkan ulang kunci tidak akan membantu — gunakan kunci dari proyek lain atau periksa konsol penyedia.</string>
+    <string name="classic_rate_limited">API membatasi laju permintaan — coba lagi sebentar lagi.</string>
+    <string name="classic_network">Tidak dapat menjangkau API — periksa koneksi.</string>
+    <string name="classic_provider_error">API mengembalikan kesalahan.</string>
+    <string name="classic_empty_response">API mengembalikan respons kosong.</string>
 
     <!-- Settings -->
     <string name="settings_title">Pengaturan</string>
@@ -117,6 +118,7 @@
     <string name="app_language_russian">Русский</string>
     <string name="app_language_polish">Polski</string>
     <string name="app_language_indonesian">Bahasa Indonesia</string>
+    <string name="app_language_chinese">简体中文</string>
     <string name="assistant_language_title">Bahasa balasan</string>
     <string name="assistant_language_hint">Bahasa yang digunakan asisten untuk menjawab. Otomatis mengikuti bahasa yang Anda ucapkan.</string>
     <string name="language_auto">Otomatis</string>
@@ -125,6 +127,7 @@
     <string name="language_russian">Rusia</string>
     <string name="language_polish">Polandia</string>
     <string name="language_indonesian">Indonesia</string>
+    <string name="language_chinese">Tionghoa</string>
     <string name="dialect_title">Dialek Arab</string>
     <string name="dialect_hint">Bahasa Arab mana yang digunakan saat menjawab dalam bahasa Arab. “Ikuti saya” menyesuaikan cara Anda berbicara. Berlaku pada percakapan berikutnya.</string>
     <string name="dialect_match">Ikuti saya</string>
@@ -137,8 +140,8 @@
     <string name="voice_default">Bawaan</string>
     <string name="voice_hint">Suara asisten. Berlaku pada percakapan berikutnya — mulai percakapan dan dengarkan.</string>
     <string name="web_search_title">Pencarian web</string>
-    <string name="web_search_desc">Memungkinkan asisten mencari di Google — berita, cuaca, skor, harga — saat Anda menanyakan sesuatu yang tidak bisa dijawabnya sendiri. Pertanyaan Anda dikirim ke Google Search. Berlaku pada percakapan berikutnya.</string>
-    <string name="web_search_note">Memerlukan paket Gemini berbayar (penagihan aktif pada kunci API Anda). Dengan kunci gratis, Google menolaknya, dan asisten tetap berjalan tanpa pencarian.</string>
+    <string name="web_search_desc">Memungkinkan asisten mencari di Baidu — berita, cuaca, skor, harga — saat Anda menanyakan sesuatu yang tidak bisa dijawabnya sendiri. Pertanyaan Anda dikirim ke Baidu Search. Berlaku pada percakapan berikutnya.</string>
+    <string name="web_search_note">Pertanyaan dikirim ke Baidu Search (baidu.com) melalui internet. Berfungsi untuk kedua format API.</string>
     <string name="wheel_title">Tombol setir</string>
     <string name="wheel_off">Nonaktif. Aktifkan agar asisten mulai mendengarkan dengan tombol mikrofon di setir. Aplikasi hanya memantau satu tombol itu.</string>
     <string name="wheel_turning_on">Mengaktifkan…</string>
@@ -224,10 +227,29 @@
     <string name="autostart_confirmed">Anda sudah membuka layar mulai otomatis (auto-start) head unit sejak pembaruan terakhir. Jika tombol setir berhenti merespons setelah mobil tidur atau dinyalakan ulang, pastikan sakelar aplikasi ini di sana dalam posisi nonaktif.</string>
     <string name="autostart_unconfirmed">Belum dikonfirmasi. Buka layar mulai otomatis (auto-start) head unit dan nonaktifkan sakelar aplikasi ini, agar head unit dapat menjalankan aplikasi dengan sendirinya. Jika tidak, aplikasi bisa ditutup saat mobil tidur atau dinyalakan ulang, sehingga tombol setir tidak berfungsi sampai Anda membuka aplikasi lagi.</string>
     <string name="autostart_open">Buka pengaturan mulai otomatis</string>
-    <string name="api_key_title">Kunci API Gemini</string>
-    <string name="api_key_saved">Sebuah kunci sudah tersimpan.</string>
-    <string name="api_key_none">Belum ada kunci tersimpan — asisten belum bisa terhubung ke Gemini.</string>
+    <string name="api_key_title">Alamat API dan kunci</string>
+    <string name="api_key_saved">Alamat dan kunci tersimpan.</string>
+    <string name="api_key_none">Belum ada kunci API tersimpan — asisten belum bisa terhubung.</string>
     <string name="api_key_new_label">Kunci API baru</string>
+    <string name="api_endpoint_label">Alamat API</string>
+    <string name="api_endpoint_hint">Alamat dasar API yang kompatibel dengan Gemini. Contoh: https://generativelanguage.googleapis.com/v1beta</string>
+    <string name="api_endpoint_invalid">Masukkan alamat http(s) yang valid.</string>
+    <string name="api_saved_endpoint">Tersimpan · %1$s</string>
+    <string name="api_format_doubao">Doubao WS real-time</string>
+    <string name="api_endpoint_hint_doubao">Alamat WebSocket suara real-time dupleks penuh Doubao. Contoh: wss://openspeech.bytedance.com/api/v3/duplex/realtime/dialogue</string>
+    <string name="doubao_app_id_label">App ID (konsol lama, opsional)</string>
+    <string name="doubao_auth_hint">Konsol baru: cukup kunci API. Konsol lama: isi App ID dan masukkan Access Token di kolom kunci API.</string>
+    <string name="doubao_voice_label">ID suara</string>
+    <string name="doubao_voice_hint">ID suara Doubao, mis. zh_female_vv_jupiter_bigtts</string>
+    <string name="doubao_model_hint">Model real-time Doubao, bawaan 1.2.6.1</string>
+    <string name="doubao_voice_required">Masukkan ID suara.</string>
+    <string name="api_format_title">Format API</string>
+    <string name="api_format_hint">Format permintaan yang digunakan oleh alamat API Anda.</string>
+    <string name="api_format_gemini">Kompatibel Gemini</string>
+    <string name="api_format_openai">Kompatibel OpenAI</string>
+    <string name="api_model_label">Nama model</string>
+    <string name="api_model_required">Masukkan nama model.</string>
+    <string name="api_endpoint_hint_openai">Alamat dasar API yang kompatibel dengan OpenAI. Contoh: https://api.openai.com/v1</string>
     <string name="updates_title">Pembaruan</string>
     <!-- Updates, advanced settings and the API-key link -->
     <string name="api_key_get_text">Untuk membuat kunci Google AI Studio Anda, %1$s.</string>
@@ -352,7 +374,7 @@
     <string name="key_no_press">Tidak ada tekanan tombol yang terdeteksi — coba lagi.</string>
     <string name="key_service_not_running">Layanan tombol setir tidak berjalan — aktifkan dulu di pengaturan Aksesibilitas.</string>
     <string name="api_enter_key">Masukkan kunci terlebih dahulu.</string>
-    <string name="api_saved">Kunci API disimpan.</string>
+    <string name="api_saved">Pengaturan API disimpan.</string>
     <string name="api_save_failed">Tidak dapat menyimpan kunci API — coba lagi.</string>
     <string name="api_cleared">Kunci API dihapus.</string>
 
@@ -360,9 +382,9 @@
     <string name="onb_welcome">Selamat datang</string>
     <string name="onb_intro">Beberapa hal yang dibutuhkan asisten ini sebelum dapat menjawab Anda.</string>
     <string name="onb_api_label">Kunci API</string>
-    <string name="onb_api_note">Dari Google AI Studio. Disimpan terenkripsi di perangkat, tidak pernah dikirim ke mana pun selain ke API Google.</string>
+    <string name="onb_api_note">Disimpan terenkripsi di perangkat ini dan hanya dikirim ke alamat API di atas. Dapatkan kunci dari penyedia API Anda (Google AI Studio untuk Gemini, OpenAI untuk OpenAI, konsol Volcano Engine untuk Doubao).</string>
     <string name="onb_get_started">Mulai</string>
-    <string name="onb_enter_key">Masukkan kunci API Gemini.</string>
+    <string name="onb_enter_key">Masukkan kunci API.</string>
 
     <!-- Logs -->
     <string name="log_app_title">Log aplikasi</string>
@@ -422,7 +444,7 @@
     <string name="wheel_button_row">Tombol mikrofon</string>
     <string name="autostart_notice">Mulai otomatis setelah reboot belum dikonfirmasi. Buka layar mulai otomatis (auto-start) head unit dan nonaktifkan sakelar aplikasi ini, atau asisten bisa berhenti berfungsi setelah mobil tidur atau dinyalakan ulang.</string>
     <string name="status_assistant">Kunci tersimpan · %1$s</string>
-    <string name="status_no_key">Belum ada kunci Gemini</string>
+    <string name="status_no_key">Belum ada kunci API</string>
     <string name="status_talk_over_on">Menyela: aktif</string>
     <string name="status_talk_over_off">Menyela: nonaktif</string>
     <string name="status_memories">%1$d diingat</string>
@@ -440,7 +462,7 @@
     <string name="setup_rail_title">Penyiapan</string>
     <string name="setup_name_language">Bahasa</string>
     <string name="setup_name_microphone">Mikrofon</string>
-    <string name="setup_name_key">Kunci Gemini</string>
+    <string name="setup_name_key">Kunci API</string>
     <string name="setup_name_wheel">Tombol setir</string>
     <string name="setup_name_autostart">Mulai otomatis</string>
     <string name="setup_name_done">Siap</string>
@@ -463,8 +485,8 @@
     <string name="setup_notif_row">Notifikasi</string>
     <string name="setup_notif_desc">Memungkinkan aplikasi memberi tahu Anda saat versi baru tersedia.</string>
     <string name="setup_notif_button">Izinkan</string>
-    <string name="setup_key_title">Kunci API Gemini</string>
-    <string name="setup_key_body">Gemini adalah AI yang mendengarkan dan menjawab. Tempelkan kunci dari Google AI Studio.</string>
+    <string name="setup_key_title">Alamat API dan kunci</string>
+    <string name="setup_key_body">Asisten mengirim permintaan ke API yang Anda atur. Pilih formatnya, lalu masukkan alamat permintaan, model (untuk OpenAI), dan kunci API yang sesuai.</string>
     <string name="setup_wheel_title">Tombol setir</string>
     <string name="setup_wheel_body">Mulai dan hentikan asisten dengan tombol mikrofon di setir, tanpa menyentuh layar.</string>
     <string name="setup_wheel_on">Aktif. Tombol mikrofon di setir memulai dan menghentikan mendengarkan.</string>

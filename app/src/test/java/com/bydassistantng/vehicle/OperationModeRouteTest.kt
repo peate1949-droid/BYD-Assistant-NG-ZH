@@ -459,7 +459,7 @@ class OperationModeRouteTest {
     }
 
     @Test
-    fun theConversationOffersTheToolWithTheModesOfTheCarsRoute() {
+    fun theConversationDoesNotOfferDriveModeWhileRequestsAreDisabled() {
         val tools = assistantTools(
             vehicleControlEnabled = true,
             conversation = true,
@@ -467,18 +467,13 @@ class OperationModeRouteTest {
             driveModeOptions = DriveModeControl.modesOf(DriveModeRoute.OPERATION_MODE),
         )
 
-        val drive = tools.flatMap { it.functionDeclarations.orEmpty() }.single { it.name == SetDriveModeTool.FUNCTION_NAME }
-        assertEquals(
-            DriveModeControl.modesOf(DriveModeRoute.OPERATION_MODE).map { it.word },
-            drive.parameters?.properties?.get("mode")?.enum,
-        )
+        assertFalse(tools.flatMap { it.functionDeclarations.orEmpty() }.any { it.name == SetDriveModeTool.FUNCTION_NAME })
     }
 
     @Test
-    fun withoutOptionsTheConversationOffersEveryMode() {
+    fun withoutOptionsTheConversationAlsoDoesNotOfferDriveMode() {
         val tools = assistantTools(vehicleControlEnabled = true, conversation = true, driveModes = true)
 
-        val drive = tools.flatMap { it.functionDeclarations.orEmpty() }.single { it.name == SetDriveModeTool.FUNCTION_NAME }
-        assertEquals(DriveMode.entries.map { it.word }, drive.parameters?.properties?.get("mode")?.enum)
+        assertFalse(tools.flatMap { it.functionDeclarations.orEmpty() }.any { it.name == SetDriveModeTool.FUNCTION_NAME })
     }
 }

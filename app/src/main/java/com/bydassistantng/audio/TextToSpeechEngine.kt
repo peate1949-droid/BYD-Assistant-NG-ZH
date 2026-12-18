@@ -124,6 +124,7 @@ class TextToSpeechEngine @Inject constructor(@ApplicationContext private val con
         AssistantLanguage.RUSSIAN -> Locale.forLanguageTag("ru")
         AssistantLanguage.POLISH -> Locale.forLanguageTag("pl")
         AssistantLanguage.INDONESIAN -> Locale.forLanguageTag("id")
+        AssistantLanguage.CHINESE -> Locale.forLanguageTag("zh-CN")
         AssistantLanguage.AUTO -> localeFor(text, AutoReplyLanguage.of(text, AppLanguage.locale(context).language))
     }
 

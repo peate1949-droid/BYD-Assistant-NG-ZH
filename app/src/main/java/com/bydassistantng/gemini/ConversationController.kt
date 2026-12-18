@@ -17,6 +17,11 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.put
 import java.io.File
 import java.io.IOException
 import javax.inject.Inject
@@ -62,6 +67,7 @@ sealed interface TurnStatus {
 @Singleton
 class ConversationController @Inject constructor(
     private val geminiClient: GeminiClient,
+    private val openAiClient: OpenAiClient,
     private val secureCredentials: SecureCredentials,
     private val preferencesRepository: PreferencesRepository,
     // The same instance the Live path uses, so there is only ever one helper process. It does
@@ -89,10 +95,26 @@ class ConversationController @Inject constructor(
             }
 
             val language = preferencesRepository.assistantLanguage.first()
+            val apiFormat = preferencesRepository.apiFormat.first()
+            val apiBaseUrl = preferencesRepository.apiBaseUrl.first()
+            if (apiFormat == ApiFormat.OPENAI) {
+                runOpenAiTurn(turnId, turnStartMs, apiKey, apiBaseUrl, language, audioFile, mimeType, onStatus)
+                return@withLock
+            }
+            if (apiFormat == ApiFormat.DOUBAO) {
+                AppLogger.logError(TAG, "[turn $turnId] Doubao format has no classic REST pipeline")
+                onStatus(TurnStatus.Failed(text(R.string.fail_generic)))
+                return@withLock
+            }
             // Vehicle commands are only ever declared when the user has explicitly armed vehicle
             // control, so Gemini structurally cannot call one otherwise (navigation is always offered).
             val vehicleControlEnabled = preferencesRepository.vehicleControlEnabled.first()
-            val tools = assistantTools(vehicleControlEnabled, favoritePlaces = preferencesRepository.favoritePlaces.first().map { it.name })
+            val webSearchEnabled = preferencesRepository.webSearchEnabled.first()
+            val tools = assistantTools(
+                vehicleControlEnabled,
+                webSearch = webSearchEnabled,
+                favoritePlaces = preferencesRepository.favoritePlaces.first().map { it.name },
+            )
 
             val encodeStartMs = SystemClock.elapsedRealtime()
             val audioBase64 = try {
@@ -104,8 +126,8 @@ class ConversationController @Inject constructor(
             }
             AppLogger.log(TAG, "[turn $turnId] encoded audio in ${SystemClock.elapsedRealtime() - encodeStartMs}ms (${audioBase64.length} base64 chars, vehicleControl=$vehicleControlEnabled)")
 
-            // A turn without a conversation has no experimental features, web search or memory to switch on; vehicle control is the one
-            // switch that matters here, and when it is off the assistant says where to switch it on.
+            // A turn without a conversation has no experimental features or memory to switch on; vehicle control is the one
+            // switch that matters here, and when it is off the assistant says where to switch it on. Web search is a tool.
             val switchedOff = if (vehicleControlEnabled) {
                 emptyList()
             } else {
@@ -116,6 +138,7 @@ class ConversationController @Inject constructor(
                     GeminiPart(
                         text = voiceAssistantSystemPrompt(
                             language,
+                            webSearch = webSearchEnabled,
                             switchedOff = switchedOff,
                             navigationAppPath = SettingsPaths.navigationApp(context),
                             favoritePlacesPath = SettingsPaths.favoritePlaces(context),
@@ -128,7 +151,7 @@ class ConversationController @Inject constructor(
             )
 
             val firstCallStartMs = SystemClock.elapsedRealtime()
-            val firstContent = when (val result = geminiClient.generateContent(apiKey, MODEL, GeminiRequest(history, systemInstruction, tools))) {
+            val firstContent = when (val result = geminiClient.generateContent(apiKey, apiBaseUrl, MODEL, GeminiRequest(history, systemInstruction, tools))) {
                 is GeminiResult.Failure -> {
                     AppLogger.log(TAG, "[turn $turnId] first call failed after ${SystemClock.elapsedRealtime() - firstCallStartMs}ms: ${result.error}")
                     return onStatus(TurnStatus.Failed(describeError(result)))
@@ -157,7 +180,7 @@ class ConversationController @Inject constructor(
             )
 
             val secondCallStartMs = SystemClock.elapsedRealtime()
-            when (val followUp = geminiClient.generateContent(apiKey, MODEL, GeminiRequest(history, systemInstruction, tools))) {
+            when (val followUp = geminiClient.generateContent(apiKey, apiBaseUrl, MODEL, GeminiRequest(history, systemInstruction, tools))) {
                 is GeminiResult.Failure -> {
                     AppLogger.log(TAG, "[turn $turnId] follow-up call failed after ${SystemClock.elapsedRealtime() - secondCallStartMs}ms: ${followUp.error}")
                     onStatus(TurnStatus.Failed(describeError(followUp)))
@@ -171,11 +194,124 @@ class ConversationController @Inject constructor(
         }
     }
 
+    /**
+     * One OpenAI-format turn: the recorded audio is transcribed by `/audio/transcriptions`, the text goes to
+     * `/chat/completions` (with the same function declarations), tool calls are dispatched through the same
+     * [VehicleFunctionDispatcher], and the final text is returned for [com.bydassistantng.audio.ReplySpeaker] to speak.
+     */
+    private suspend fun runOpenAiTurn(
+        turnId: Long,
+        turnStartMs: Long,
+        apiKey: String,
+        apiBaseUrl: String,
+        language: AssistantLanguage,
+        audioFile: File,
+        mimeType: String,
+        onStatus: suspend (TurnStatus) -> Unit,
+    ) {
+        val vehicleControlEnabled = preferencesRepository.vehicleControlEnabled.first()
+        val webSearchEnabled = preferencesRepository.webSearchEnabled.first()
+        val tools = assistantTools(
+            vehicleControlEnabled,
+            webSearch = webSearchEnabled,
+            favoritePlaces = preferencesRepository.favoritePlaces.first().map { it.name },
+        )
+        val model = preferencesRepository.apiModel.first()
+
+        val transcribeStartMs = SystemClock.elapsedRealtime()
+        val userText = when (val result = openAiClient.transcribe(apiKey, apiBaseUrl, audioFile, mimeType)) {
+            is OpenAiResult.Failure -> {
+                AppLogger.log(TAG, "[turn $turnId] transcription failed after ${SystemClock.elapsedRealtime() - transcribeStartMs}ms: ${result.error}")
+                onStatus(TurnStatus.Failed(describeError(result)))
+                return
+            }
+            is OpenAiResult.Success -> result.value
+        }
+        AppLogger.log(TAG, "[turn $turnId] transcribed in ${SystemClock.elapsedRealtime() - transcribeStartMs}ms (${userText.length} chars)")
+        if (userText.isBlank()) {
+            onStatus(TurnStatus.Failed(text(R.string.err_no_audio)))
+            return
+        }
+
+        val switchedOff = if (vehicleControlEnabled) {
+            emptyList()
+        } else {
+            listOf(SwitchedOff(SwitchableFeature.VEHICLE_CONTROL, SettingsPaths.of(context, SwitchableFeature.VEHICLE_CONTROL)))
+        }
+        val systemPrompt = voiceAssistantSystemPrompt(
+            language,
+            webSearch = webSearchEnabled,
+            switchedOff = switchedOff,
+            navigationAppPath = SettingsPaths.navigationApp(context),
+            favoritePlacesPath = SettingsPaths.favoritePlaces(context),
+        )
+        val messages = mutableListOf(
+            buildJsonObject {
+                put("role", "system")
+                put("content", systemPrompt)
+            },
+            buildJsonObject {
+                put("role", "user")
+                put("content", userText)
+            },
+        )
+
+        val maxRounds = 3
+        for (round in 1..maxRounds) {
+            val callStartMs = SystemClock.elapsedRealtime()
+            val reply = when (val result = openAiClient.chatCompletion(apiKey, apiBaseUrl, model, messages, tools)) {
+                is OpenAiResult.Failure -> {
+                    AppLogger.log(TAG, "[turn $turnId] chat call failed after ${SystemClock.elapsedRealtime() - callStartMs}ms: ${result.error}")
+                    onStatus(TurnStatus.Failed(describeError(result)))
+                    return
+                }
+                is OpenAiResult.Success -> result.value
+            }
+            AppLogger.log(TAG, "[turn $turnId] chat call $round succeeded after ${SystemClock.elapsedRealtime() - callStartMs}ms (${reply.toolCalls.size} tool calls)")
+            if (reply.toolCalls.isEmpty()) {
+                val answer = reply.content?.trim().orEmpty()
+                if (answer.isEmpty()) {
+                    onStatus(TurnStatus.Failed(text(R.string.classic_empty_reply)))
+                } else {
+                    AppLogger.log(TAG, "[turn $turnId] done (text reply, total ${SystemClock.elapsedRealtime() - turnStartMs}ms)")
+                    onStatus(TurnStatus.Speaking(answer, language))
+                }
+                return
+            }
+            if (round == maxRounds) {
+                AppLogger.log(TAG, "[turn $turnId] the model kept calling tools after $maxRounds rounds")
+                onStatus(TurnStatus.Failed(text(R.string.classic_provider_error)))
+                return
+            }
+            messages += reply.assistantMessage()
+            for (call in reply.toolCalls) {
+                val args = parseToolArguments(call.arguments)
+                val functionCall = GeminiFunctionCall(call.name, args, id = call.id)
+                AppLogger.log(TAG, "[turn $turnId] function call: ${functionCall.name}(${functionCall.args})")
+                val dispatchResponse = VehicleFunctionDispatcher.dispatch(
+                    functionCall, vehicleControlEnabled, vehicleController, context,
+                ) { displayName -> onStatus(TurnStatus.DispatchingCommand(displayName)) }
+                messages += buildJsonObject {
+                    put("role", "tool")
+                    put("tool_call_id", call.id)
+                    put("content", dispatchResponse.toString())
+                }
+            }
+        }
+    }
+
+    private fun parseToolArguments(raw: String): JsonObject =
+        runCatching { Json.parseToJsonElement(raw).jsonObject }.getOrElse { JsonObject(emptyMap()) }
+
     private fun text(@StringRes id: Int, vararg args: Any): String = AppLanguage.string(context, id, *args)
 
-    private fun describeError(failure: GeminiResult.Failure): String = when (failure.error) {
+    private fun describeError(failure: GeminiResult.Failure): String = describeError(failure.error, failure.serverMessage)
+
+    private fun describeError(failure: OpenAiResult.Failure): String = describeError(failure.error, failure.serverMessage)
+
+    private fun describeError(error: GeminiError, serverMessage: String?): String = when (error) {
         GeminiError.INVALID_API_KEY -> text(R.string.classic_key_rejected)
-        GeminiError.PERMISSION_DENIED -> text(R.string.classic_permission_denied, failure.serverMessage?.let { " (\"$it\")" } ?: "")
+        GeminiError.PERMISSION_DENIED -> text(R.string.classic_permission_denied, serverMessage?.let { " (\"$it\")" } ?: "")
         GeminiError.RATE_LIMITED -> text(R.string.classic_rate_limited)
         GeminiError.NETWORK_ERROR -> text(R.string.classic_network)
         GeminiError.PROVIDER_ERROR -> text(R.string.classic_provider_error)

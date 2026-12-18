@@ -1,6 +1,7 @@
 package com.bydassistantng.audio
 
 import com.bydassistantng.data.AssistantLanguage.ARABIC
+import com.bydassistantng.data.AssistantLanguage.CHINESE
 import com.bydassistantng.data.AssistantLanguage.ENGLISH
 import com.bydassistantng.data.AssistantLanguage.INDONESIAN
 import com.bydassistantng.data.AssistantLanguage.POLISH
@@ -34,10 +35,18 @@ class AutoReplyLanguageTest {
     }
 
     @Test
+    fun chineseIsToldByItsCharactersWhateverTheAppSpeaks() {
+        assertEquals(CHINESE, of("好的，车窗已经打开。", app = "pl"))
+        assertEquals(CHINESE, of("外面 28 度。", app = "en"))
+        assertEquals(CHINESE, of("导航到机场。"))
+    }
+
+    @Test
     fun englishStaysEnglishEvenInAPolishOrIndonesianApp() {
         assertEquals(ENGLISH, of("It's 28 degrees outside.", app = "pl"))
         assertEquals(ENGLISH, of("I’ve opened the window.", app = "pl"))
         assertEquals(ENGLISH, of("The A/C is on.", app = "in"))
+        assertEquals(ENGLISH, of("It's 28 degrees outside.", app = "zh"))
         // A name from another language in an English reply does not change the voice.
         assertEquals(ENGLISH, of("Navigating to Łódź."))
         assertEquals(ENGLISH, of("Navigating to Piazza di Spagna."))
@@ -49,6 +58,7 @@ class AutoReplyLanguageTest {
         assertEquals(POLISH, of("OK, Spotify.", app = "pl"))
         assertEquals(INDONESIAN, of("OK, Spotify.", app = "in"))
         assertEquals(INDONESIAN, of("OK, Spotify.", app = "id"))
+        assertEquals(CHINESE, of("OK, Spotify.", app = "zh"))
         assertEquals(ENGLISH, of("OK, Spotify.", app = "en"))
         assertEquals(ENGLISH, of("OK, Spotify.", app = "ru"))
         assertEquals(ENGLISH, of("28 °C", app = "ar"))

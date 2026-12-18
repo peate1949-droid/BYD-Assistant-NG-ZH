@@ -32,6 +32,9 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -59,6 +62,8 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import com.bydassistantng.R
+import com.bydassistantng.gemini.ApiEndpoint
+import com.bydassistantng.gemini.ApiFormat
 import com.bydassistantng.ui.AiStudioKeyLink
 import com.bydassistantng.ui.AppAlertDialog
 import com.bydassistantng.ui.AppLanguageSelector
@@ -94,6 +99,11 @@ fun OnboardingScreen(onFinished: () -> Unit, viewModel: OnboardingViewModel = hi
     val language by viewModel.language.collectAsState()
     val appLanguage by viewModel.appLanguage.collectAsState()
     val errorMessage by viewModel.errorMessage.collectAsState()
+    var apiFormat by remember { mutableStateOf(ApiFormat.GEMINI) }
+    var apiEndpoint by remember { mutableStateOf(ApiEndpoint.DEFAULT_GEMINI_BASE_URL) }
+    var apiModel by remember { mutableStateOf("") }
+    var doubaoAppId by remember { mutableStateOf("") }
+    var doubaoVoice by remember { mutableStateOf(ApiEndpoint.DEFAULT_DOUBAO_VOICE) }
     var apiKey by remember { mutableStateOf("") }
 
     var micGranted by remember { mutableStateOf(isGranted(context, Manifest.permission.RECORD_AUDIO)) }
@@ -140,7 +150,10 @@ fun OnboardingScreen(onFinished: () -> Unit, viewModel: OnboardingViewModel = hi
     // Back is one step back, as in the rest of the app; from the first step it leaves.
     BackHandler(enabled = current > 0) { index = current - 1 }
 
-    val keyAdded = apiKey.isNotBlank()
+    val endpointValid = ApiEndpoint.normalizeBaseUrl(apiFormat, apiEndpoint) != null
+    val keyAdded = apiKey.isNotBlank() && endpointValid &&
+        (apiFormat == ApiFormat.GEMINI || apiModel.isNotBlank()) &&
+        (apiFormat != ApiFormat.DOUBAO || doubaoVoice.isNotBlank())
     val canGoOn = when (step) {
         SetupStep.MICROPHONE -> micGranted
         SetupStep.KEY -> keyAdded
@@ -282,13 +295,111 @@ fun OnboardingScreen(onFinished: () -> Unit, viewModel: OnboardingViewModel = hi
                             SettingsSection("") {
                                 row {
                                     Column(modifier = Modifier.padding(20.dp)) {
+                                        Text(stringResource(R.string.api_format_title), style = MaterialTheme.typography.titleSmall)
+                                        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) {
+                                            ApiFormat.entries.forEachIndexed { index, format ->
+                                                SegmentedButton(
+                                                    selected = apiFormat == format,
+                                                    onClick = {
+                                                        if (apiEndpoint == ApiEndpoint.defaultBaseUrl(apiFormat)) {
+                                                            apiEndpoint = ApiEndpoint.defaultBaseUrl(format)
+                                                        }
+                                                        if (apiModel.isBlank() || apiModel == ApiEndpoint.defaultModel(apiFormat)) {
+                                                            apiModel = ApiEndpoint.defaultModel(format)
+                                                        }
+                                                        apiFormat = format
+                                                    },
+                                                    shape = SegmentedButtonDefaults.itemShape(index = index, count = ApiFormat.entries.size),
+                                                ) {
+                                                    Text(
+                                                        stringResource(
+                                                            when (format) {
+                                                                ApiFormat.GEMINI -> R.string.api_format_gemini
+                                                                ApiFormat.OPENAI -> R.string.api_format_openai
+                                                                ApiFormat.DOUBAO -> R.string.api_format_doubao
+                                                            },
+                                                        ),
+                                                    )
+                                                }
+                                            }
+                                        }
+                                        OutlinedTextField(
+                                            value = apiEndpoint,
+                                            onValueChange = { apiEndpoint = it },
+                                            label = { Text(stringResource(R.string.api_endpoint_label)) },
+                                            singleLine = true,
+                                            modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+                                        )
+                                        Text(
+                                            stringResource(
+                                                when (apiFormat) {
+                                                    ApiFormat.GEMINI -> R.string.api_endpoint_hint
+                                                    ApiFormat.OPENAI -> R.string.api_endpoint_hint_openai
+                                                    ApiFormat.DOUBAO -> R.string.api_endpoint_hint_doubao
+                                                },
+                                            ),
+                                            fontSize = 15.sp,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.padding(top = 6.dp),
+                                        )
+                                        if (!endpointValid) {
+                                            Text(
+                                                stringResource(R.string.api_endpoint_invalid),
+                                                fontSize = 15.sp,
+                                                color = MaterialTheme.colorScheme.error,
+                                                modifier = Modifier.padding(top = 4.dp),
+                                            )
+                                        }
+                                        if (apiFormat != ApiFormat.GEMINI) {
+                                            OutlinedTextField(
+                                                value = apiModel,
+                                                onValueChange = { apiModel = it },
+                                                label = { Text(stringResource(R.string.api_model_label)) },
+                                                singleLine = true,
+                                                modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+                                            )
+                                            if (apiFormat == ApiFormat.DOUBAO) {
+                                                Text(
+                                                    stringResource(R.string.doubao_model_hint),
+                                                    fontSize = 15.sp,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    modifier = Modifier.padding(top = 4.dp),
+                                                )
+                                                OutlinedTextField(
+                                                    value = doubaoAppId,
+                                                    onValueChange = { doubaoAppId = it },
+                                                    label = { Text(stringResource(R.string.doubao_app_id_label)) },
+                                                    singleLine = true,
+                                                    modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+                                                )
+                                                Text(
+                                                    stringResource(R.string.doubao_auth_hint),
+                                                    fontSize = 15.sp,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    modifier = Modifier.padding(top = 4.dp),
+                                                )
+                                                OutlinedTextField(
+                                                    value = doubaoVoice,
+                                                    onValueChange = { doubaoVoice = it },
+                                                    label = { Text(stringResource(R.string.doubao_voice_label)) },
+                                                    singleLine = true,
+                                                    modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+                                                )
+                                                Text(
+                                                    stringResource(R.string.doubao_voice_hint),
+                                                    fontSize = 15.sp,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    modifier = Modifier.padding(top = 4.dp),
+                                                )
+                                            }
+                                        }
                                         OutlinedTextField(
                                             value = apiKey,
                                             onValueChange = { apiKey = it },
                                             label = { Text(stringResource(R.string.onb_api_label)) },
                                             singleLine = true,
                                             visualTransformation = PasswordVisualTransformation(),
-                                            modifier = Modifier.fillMaxWidth(),
+                                            modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
                                         )
                                         Text(
                                             stringResource(R.string.onb_api_note),
@@ -296,7 +407,9 @@ fun OnboardingScreen(onFinished: () -> Unit, viewModel: OnboardingViewModel = hi
                                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                                             modifier = Modifier.padding(top = 10.dp),
                                         )
-                                        AiStudioKeyLink(modifier = Modifier.padding(top = 12.dp))
+                                        if (apiFormat == ApiFormat.GEMINI) {
+                                            AiStudioKeyLink(modifier = Modifier.padding(top = 12.dp))
+                                        }
                                         errorMessage?.let { Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(top = 8.dp)) }
                                     }
                                 }
@@ -427,7 +540,7 @@ fun OnboardingScreen(onFinished: () -> Unit, viewModel: OnboardingViewModel = hi
                             label = stringResource(R.string.onb_get_started),
                             primary = true,
                             enabled = canStart,
-                            onClick = { viewModel.saveApiKeyAndFinish(apiKey, onFinished) },
+                            onClick = { viewModel.saveApiSettingsAndFinish(apiFormat, apiEndpoint, apiModel, apiKey, doubaoAppId, doubaoVoice, onFinished) },
                         )
                     } else {
                         SettingButton(label = stringResource(R.string.setup_next), primary = true, enabled = canGoOn, onClick = { index = current + 1 })

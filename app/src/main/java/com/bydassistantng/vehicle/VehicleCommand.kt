@@ -24,6 +24,7 @@ data class VehicleCommand(
     val labelRu: String? = null,
     val labelPl: String? = null,
     val labelId: String? = null,
+    val labelZh: String? = null,
     val invocation: VehicleInvocation,
     val parameter: VehicleParameter,
     /** For [VehicleInvocation.GenericFeatureSet]: the *state* id that reports what [featureId] (a
@@ -52,6 +53,8 @@ data class VehicleCommand(
     val gradual: Boolean = false,
     /** A state that must hold before the command is sent, or it is refused without touching the car. */
     val requires: StateRequirement? = null,
+    /** Values for which the car must be stationary in P (Park); checked by the vehicle helper before anything is sent. */
+    val requiresParkValues: Set<Int> = emptySet(),
     /** For particular values, a different control and value to send instead (massage "off" is a mode
      * write, not an intensity of 0). The read-back still expects the value's normal state. */
     val overrides: List<ValueOverride> = emptyList(),
@@ -91,7 +94,7 @@ val VehicleCommand.needsCarLink: Boolean get() = invocation !is VehicleInvocatio
 data class ValueOverride(val whenValue: Int, val featureId: Int, val sendValue: Int, val featureName: String? = null)
 
 /**
- * The name to show for this command in the language with this tag ("ar", "ru", "pl", "id"/"in"; any other is English), falling back to
+ * The name to show for this command in the language with this tag ("ar", "ru", "pl", "id"/"in", "zh"; any other is English), falling back to
  * [VehicleCommand.displayName].
  */
 fun VehicleCommand.labelFor(languageTag: String): String = when (languageTag) {
@@ -100,6 +103,7 @@ fun VehicleCommand.labelFor(languageTag: String): String = when (languageTag) {
     "pl" -> labelPl
     // Android reports Indonesian as "in" (its legacy code); "id" is the current one.
     "id", "in" -> labelId
+    "zh" -> labelZh
     else -> label
 } ?: displayName
 

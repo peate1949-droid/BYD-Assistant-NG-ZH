@@ -1,6 +1,6 @@
 # BYD Assistant NG
 
-[English](README.md) · [العربية](README.ar.md) · [Русский](README.ru.md) · **Polski**
+[简体中文](README.md) · [English](README_EN.md) · [العربية](README.ar.md) · [Русский](README.ru.md) · **Polski**
 
 Asystent głosowy bez użycia rąk dla **jednostek głównych BYD DiLink**, zbudowany na API **Gemini Live** od Google. Naciśnij przycisk mikrofonu na kierownicy i mów naturalnie po arabsku, rosyjsku, polsku, indonezyjsku lub angielsku: asystent odpowie, poprowadzi nawigację, otworzy aplikacje, obsłuży odtwarzacz multimediów, włączy funkcje komfortu w samochodzie i — na życzenie — przemówi przez głośnik zewnętrzny albo zmieni tryb jazdy.
 
@@ -8,7 +8,7 @@ Asystent głosowy bez użycia rąk dla **jednostek głównych BYD DiLink**, zbud
 
 > Zaczął jako fork projektu [Assistant](https://github.com/kangrio/Assistant) autorstwa [@kangrio](https://github.com/kangrio) — wielkie dzięki!
 
-> To tłumaczenie pliku [README.md](README.md). Pozostała dokumentacja techniczna (folder `docs` i inne) jest tylko po angielsku.
+> To tłumaczenie pliku [README_EN.md](README_EN.md). Pozostała dokumentacja techniczna (folder `docs` i inne) jest tylko po angielsku.
 
 | Polski (ekrany w angielskiej wersji) | Русский |
 | --- | --- |

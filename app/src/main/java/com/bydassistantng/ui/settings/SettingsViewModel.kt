@@ -20,6 +20,8 @@ import com.bydassistantng.data.CoreFeatures
 import com.bydassistantng.data.OptInFeatures
 import com.bydassistantng.data.PreferencesRepository
 import com.bydassistantng.data.SecureCredentials
+import com.bydassistantng.gemini.ApiEndpoint
+import com.bydassistantng.gemini.ApiFormat
 import com.bydassistantng.greeting.GreetingCoordinator
 import com.bydassistantng.memory.AddOutcome
 import com.bydassistantng.memory.MemoryFact
@@ -447,6 +449,21 @@ class SettingsViewModel @Inject constructor(
     private val _hasApiKey = MutableStateFlow(false)
     val hasApiKey: StateFlow<Boolean> = _hasApiKey.asStateFlow()
 
+    val apiFormat: StateFlow<ApiFormat> = preferencesRepository.apiFormat
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ApiFormat.GEMINI)
+
+    val apiBaseUrl: StateFlow<String> = preferencesRepository.apiBaseUrl
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ApiEndpoint.DEFAULT_GEMINI_BASE_URL)
+
+    val apiModel: StateFlow<String> = preferencesRepository.apiModel
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ApiEndpoint.DEFAULT_OPENAI_MODEL)
+
+    val doubaoAppId: StateFlow<String> = preferencesRepository.doubaoAppId
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), "")
+
+    val doubaoVoice: StateFlow<String> = preferencesRepository.doubaoVoice
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ApiEndpoint.DEFAULT_DOUBAO_VOICE)
+
     private val _apiKeyMessage = MutableStateFlow<String?>(null)
     val apiKeyMessage: StateFlow<String?> = _apiKeyMessage.asStateFlow()
 
@@ -469,13 +486,62 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch { preferencesRepository.setVehicleControlEnabled(enabled) }
     }
 
-    fun updateApiKey(key: String) {
+    fun setApiFormat(format: ApiFormat) {
+        viewModelScope.launch {
+            val old = preferencesRepository.apiFormat.first()
+            if (old == format) return@launch
+            val currentUrl = preferencesRepository.apiBaseUrl.first()
+            val currentModel = preferencesRepository.apiModel.first()
+            preferencesRepository.setApiFormat(format)
+            if (currentUrl == ApiEndpoint.defaultBaseUrl(old)) {
+                preferencesRepository.setApiBaseUrl(format, ApiEndpoint.defaultBaseUrl(format))
+            }
+            if (currentModel == ApiEndpoint.defaultModel(old)) {
+                preferencesRepository.setApiModel(ApiEndpoint.defaultModel(format))
+            }
+            _apiKeyMessage.value = null
+        }
+    }
+
+    fun updateApiSettings(format: ApiFormat, baseUrl: String, key: String, model: String, appId: String, voice: String) {
+        val normalizedUrl = ApiEndpoint.normalizeBaseUrl(format, baseUrl)
+        if (normalizedUrl == null) {
+            _apiKeyMessage.value = text(R.string.api_endpoint_invalid)
+            return
+        }
+        val modelName = model.trim()
+        if (format != ApiFormat.GEMINI && modelName.isEmpty()) {
+            _apiKeyMessage.value = text(R.string.api_model_required)
+            return
+        }
+        val voiceId = voice.trim()
+        if (format == ApiFormat.DOUBAO && voiceId.isEmpty()) {
+            _apiKeyMessage.value = text(R.string.doubao_voice_required)
+            return
+        }
         if (key.isBlank()) {
             _apiKeyMessage.value = text(R.string.api_enter_key)
             return
         }
+        val appIdValue = appId.trim()
         viewModelScope.launch {
             val saved = secureCredentials.setApiKey(key.trim())
+            if (saved) {
+                val settingsSaved = runCatching {
+                    preferencesRepository.setApiFormat(format)
+                    preferencesRepository.setApiBaseUrl(format, normalizedUrl)
+                    if (format != ApiFormat.GEMINI) preferencesRepository.setApiModel(modelName)
+                    if (format == ApiFormat.DOUBAO) {
+                        preferencesRepository.setDoubaoAppId(appIdValue)
+                        preferencesRepository.setDoubaoVoice(voiceId)
+                    }
+                }.isSuccess
+                if (!settingsSaved) {
+                    _apiKeyMessage.value = text(R.string.api_save_failed)
+                    _hasApiKey.value = secureCredentials.hasApiKey()
+                    return@launch
+                }
+            }
             _apiKeyMessage.value = text(if (saved) R.string.api_saved else R.string.api_save_failed)
             _hasApiKey.value = secureCredentials.hasApiKey()
         }

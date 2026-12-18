@@ -35,6 +35,13 @@ class ReflectionVehicleController(private val context: Context) : VehicleControl
 
     override suspend fun dispatch(command: VehicleCommand, value: Int): VehicleDispatchResult {
         VehicleSafety.assertDispatchAllowed(command)
+        if (value in command.requiresParkValues) {
+            val gear = withContext(Dispatchers.IO) { GearState.read(context) }
+            GearState.parkRefusal(command, gear)?.let { refusal ->
+                Log.i(TAG, "${command.id} refused: $refusal")
+                return refusal
+            }
+        }
 
         val result = withContext(Dispatchers.IO) {
             when (val invocation = command.invocation) {

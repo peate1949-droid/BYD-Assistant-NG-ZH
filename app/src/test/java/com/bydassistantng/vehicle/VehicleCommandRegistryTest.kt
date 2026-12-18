@@ -306,6 +306,9 @@ class VehicleCommandRegistryTest {
             assertEquals(c.labelId, c.labelFor("id"))
             // Android reports Indonesian with its legacy code.
             assertEquals(c.labelId, c.labelFor("in"))
+            val chinese = c.labelZh
+            assertTrue("${c.id} needs a Chinese label", !chinese.isNullOrBlank() && chinese.any { it in '\u4E00'..'\u9FFF' })
+            assertEquals(chinese, c.labelFor("zh"))
             // Any other language gets the English name.
             assertEquals(c.label, c.labelFor("de"))
         }
@@ -313,7 +316,7 @@ class VehicleCommandRegistryTest {
 
     @Test
     fun aMissingTranslationFallsBackToTheEnglishDisplayName() {
-        val bare = command("audio.volume").copy(label = null, labelAr = null, labelRu = null, labelPl = null, labelId = null)
+        val bare = command("audio.volume").copy(label = null, labelAr = null, labelRu = null, labelPl = null, labelId = null, labelZh = null)
         assertEquals(bare.displayName, bare.labelFor("ru"))
         assertEquals(bare.displayName, bare.labelFor("ar"))
     }

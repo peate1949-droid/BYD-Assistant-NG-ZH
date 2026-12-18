@@ -67,6 +67,17 @@ class AppMatcherTest {
     }
 
     @Test
+    fun chineseNamesMatchWithFillerWordsRemoved() {
+        val chinese = listOf(InstalledApp("微信", "com.tencent.mm"), InstalledApp("高德地图", "com.autonavi.amap"), InstalledApp("应用商店", "com.byd.appstore"))
+        assertEquals("微信", label(AppMatcher.find("打开微信", chinese)))
+        assertEquals("微信", label(AppMatcher.find("打开微信应用", chinese)))
+        assertEquals("微信", label(AppMatcher.find("打开 微信", chinese)))
+        assertEquals("高德地图", label(AppMatcher.find("启动高德地图", chinese)))
+        assertEquals("应用商店", label(AppMatcher.find("应用商店", chinese)))
+        assertEquals(AppMatch.None, AppMatcher.find("打开应用", chinese))
+    }
+
+    @Test
     fun anAmbiguousNameListsTheCandidatesInsteadOfGuessing() {
         val two = listOf(InstalledApp("Video Player", "a.b.c"), InstalledApp("Video Recorder", "d.e.f"))
         val match = AppMatcher.find("video", two)

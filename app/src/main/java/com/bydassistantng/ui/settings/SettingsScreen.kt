@@ -321,6 +321,8 @@ private fun SearchField(query: String, onQueryChange: (String) -> Unit, modifier
 private fun searchIndex(viewModel: SettingsViewModel, hasCarVoice: Boolean): List<SearchEntry> = buildList {
     fun add(category: SettingsCategory, @StringRes title: Int) = add(SearchEntry(category, title))
     add(SettingsCategory.ASSISTANT, R.string.api_key_title)
+    add(SettingsCategory.ASSISTANT, R.string.api_format_title)
+    add(SettingsCategory.ASSISTANT, R.string.api_model_label)
     add(SettingsCategory.ASSISTANT, R.string.assistant_language_title)
     add(SettingsCategory.ASSISTANT, R.string.dialect_title)
     add(SettingsCategory.ASSISTANT, R.string.voice_title)

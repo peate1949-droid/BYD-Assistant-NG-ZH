@@ -26,6 +26,7 @@ import com.bydassistantng.vehicle.InAppVehicleController
 import com.bydassistantng.vehicle.ReadCarTool
 import com.bydassistantng.vehicle.needsCarLink
 import com.bydassistantng.vehicle.DriveMode
+import com.bydassistantng.vehicle.DriveModeControl
 import com.bydassistantng.vehicle.SetDriveModeTool
 import com.bydassistantng.cluster.ClusterOptions
 import com.bydassistantng.cluster.ClusterScreenTool
@@ -60,7 +61,7 @@ private fun mediaActionText(context: Context, action: String): String = when (ac
 /** The functions the model may call this turn. Navigation, opening apps and media keys are always offered
  * (they only open an app or press a media key); the vehicle commands only when the user has explicitly
  * armed vehicle control — without that, the model structurally cannot emit a call to one. With
- * [webSearch] the model may also look things up on Google (a Live API tool, answered by the server).
+ * [webSearch] offers the `web_search` tool, which looks things up on Baidu.
  * [exteriorSpeaker] offers speaking through the car's exterior speaker, in a conversation with vehicle
  * control armed and only in a build that has one; [soundEffects] are the ready-made sounds it can play.
  * [memoryTools] offers remembering and forgetting facts, in a conversation with long-term memory on.
@@ -92,6 +93,7 @@ fun assistantTools(
         if (conversation) add(endConversationDeclaration)
         // Not operated, for safety: declared so that asking for it gets that answer (see SunroofTool).
         add(SunroofTool.declaration)
+        if (webSearch) add(WebSearchTool.declaration)
         // Only when the user has long-term memory switched on, in a conversation.
         if (conversation && memoryTools) {
             add(RememberTool.declaration)
@@ -108,15 +110,15 @@ fun assistantTools(
                 add(SpeakOutsideTool.declaration)
                 if (soundEffects.isNotEmpty()) add(PlaySoundOutsideTool.declaration(soundEffects))
             }
-            // Needs a build that can ask the car for a drive mode, and counts as controlling the car.
-            if (conversation && driveModes) add(SetDriveModeTool.declarationFor(driveModeOptions))
+            // Needs a build that can ask the car for a drive mode, and counts as controlling the car. Drive mode
+            // requests are hard-disabled by default, like engine commands (see DriveModeControl.REQUESTS_ENABLED).
+            if (conversation && driveModes && DriveModeControl.REQUESTS_ENABLED) add(SetDriveModeTool.declarationFor(driveModeOptions))
             // An experimental feature with its Advanced settings switch on; it turns BYD Maps on and off by itself.
             if (conversation && clusterScreen) add(ClusterScreenTool.declaration)
         }
     }
     return buildList {
         add(GeminiTool(functionDeclarations = declarations))
-        if (webSearch) add(GeminiTool(googleSearch = JsonObject(emptyMap())))
     }
 }
 
@@ -140,6 +142,11 @@ object VehicleFunctionDispatcher {
         cluster: ClusterOptions = ClusterOptions.OFF,
         onDispatching: suspend (displayName: String) -> Unit,
     ): JsonObject {
+        if (functionCall.name == WebSearchTool.FUNCTION_NAME) {
+            val query = WebSearchTool.query(functionCall) ?: return WebSearchTool.invalidQuery()
+            onDispatching(AppLanguage.string(context, R.string.banner_web_search))
+            return WebSearchTool.search(query)
+        }
         if (functionCall.name == SunroofTool.FUNCTION_NAME) {
             AppLogger.log(TAG, "The sunroof was asked for: not supported, nothing sent")
             return SunroofTool.answer()
@@ -308,18 +315,20 @@ const val END_CONVERSATION_FUNCTION = "end_conversation"
 private val endConversationDeclaration = GeminiFunctionDeclaration(
     name = END_CONVERSATION_FUNCTION,
     description = "End the voice conversation: stop listening. Call this when the user says they are finished — " +
-        "e.g. stop, that's all, thanks, goodbye, cancel — in English, Arabic, Russian, Polish or Indonesian (e.g. sudah, cukup, itu saja, terima kasih, selesai, batal).",
+        "e.g. stop, that's all, thanks, goodbye, cancel — in English, Arabic, Russian, Polish, Indonesian or Chinese " +
+        "(e.g. sudah, cukup, itu saja, terima kasih, selesai, batal; 停下, 好了, 谢谢, 再见, 取消).",
 )
 
 /** Shared system prompt for both the classic and Live conversation paths. [conversation] is the Live
  * path, where the assistant keeps listening after every reply until told to stop. [dialect] only matters
- * when the assistant answers in Arabic; [webSearch] says Google Search is available this session.
+ * when the assistant answers in Arabic; [webSearch] says the Baidu `web_search` tool is available this session.
  * [switchedOff] are the features this car has and the user has left off in Settings, with where to switch each on, and
  * [notOnThisCar] those the car does not have at all: asked for one, the assistant says so instead of a vague refusal
  * (see [SwitchedOffFeatures]); the same on every car and for every way a feature reaches it. [navigationAppPath] is where in
  * Settings the maps app that navigation opens is chosen ([SettingsPaths.navigationApp]): asked to use or remember another one,
  * the assistant says where it is chosen instead of promising what it cannot do. [favoritePlacesPath] is where the favorite
- * places are kept ([SettingsPaths.favoritePlaces]): the assistant goes to them by name and never asks for their addresses. */
+ * places are kept ([SettingsPaths.favoritePlaces]): the assistant goes to them by name and never asks for their addresses. [toolsAvailable] false
+ * omits every function-calling instruction for protocols whose model has no tool channel (Doubao realtime). */
 fun voiceAssistantSystemPrompt(
     language: AssistantLanguage,
     conversation: Boolean = false,
@@ -331,26 +340,30 @@ fun voiceAssistantSystemPrompt(
     notOnThisCar: List<SwitchableFeature> = emptyList(),
     navigationAppPath: String? = null,
     favoritePlacesPath: String? = null,
+    toolsAvailable: Boolean = true,
 ): String {
     // A fixed language is a firm rule and is said twice (here and again at the very end): a model that listens in many
     // languages, and was told only once, tends to answer in whichever it heard, which an unclear word can make the wrong one.
     val languageInstruction = when (language) {
-        AssistantLanguage.AUTO -> "Reply in whichever language the user spoke — English, Arabic, Russian, Polish or Indonesian."
+        AssistantLanguage.AUTO -> "Reply in whichever language the user spoke — English, Arabic, Russian, Polish, Indonesian or Chinese."
         AssistantLanguage.ENGLISH ->
             "Always reply in English. This is a firm rule: whatever language the user speaks, or seems to speak " +
-                "(Arabic, Russian, Polish, Indonesian, Spanish, anything else), your reply is in English."
+                "(Arabic, Russian, Polish, Indonesian, Chinese, Spanish, anything else), your reply is in English."
         AssistantLanguage.ARABIC ->
             "Always reply in Arabic. This is a firm rule: whatever language the user speaks, or seems to speak " +
-                "(English, Russian, Polish, Indonesian, Spanish, anything else), your reply is in Arabic."
+                "(English, Russian, Polish, Indonesian, Chinese, Spanish, anything else), your reply is in Arabic."
         AssistantLanguage.RUSSIAN ->
             "Always reply in Russian. This is a firm rule: whatever language the user speaks, or seems to speak " +
-                "(English, Arabic, Polish, Indonesian, Spanish, anything else), your reply is in Russian."
+                "(English, Arabic, Polish, Indonesian, Chinese, Spanish, anything else), your reply is in Russian."
         AssistantLanguage.POLISH ->
             "Always reply in Polish. This is a firm rule: whatever language the user speaks, or seems to speak " +
-                "(English, Arabic, Russian, Indonesian, Spanish, anything else), your reply is in Polish."
+                "(English, Arabic, Russian, Indonesian, Chinese, Spanish, anything else), your reply is in Polish."
         AssistantLanguage.INDONESIAN ->
             "Always reply in Indonesian. This is a firm rule: whatever language the user speaks, or seems to speak " +
-                "(English, Arabic, Russian, Polish, Malay, anything else), your reply is in Indonesian."
+                "(English, Arabic, Russian, Polish, Chinese, Malay, anything else), your reply is in Indonesian."
+        AssistantLanguage.CHINESE ->
+            "Always reply in Chinese. This is a firm rule: whatever language the user speaks, or seems to speak " +
+                "(English, Arabic, Russian, Polish, Indonesian, Japanese, anything else), your reply is in Chinese."
     }
     val languageReminder = when (language) {
         AssistantLanguage.AUTO -> ""
@@ -369,6 +382,9 @@ fun voiceAssistantSystemPrompt(
         AssistantLanguage.INDONESIAN ->
             " Remember: every reply is in Indonesian, whatever language you think you heard. If you could not make out " +
                 "what was said, ask the user in Indonesian to say it again."
+        AssistantLanguage.CHINESE ->
+            " Remember: every reply is in Chinese, whatever language you think you heard. If you could not make out " +
+                "what was said, ask the user in Chinese to say it again."
     }
     // Only said when it can matter: an assistant fixed to English or Russian never speaks Arabic.
     val dialectInstruction = dialect.promptName
@@ -386,13 +402,14 @@ fun voiceAssistantSystemPrompt(
     // The speech recognizer behind the Live API can't be told which language to expect (the native-audio
     // models choose it themselves), so say it here: what this user speaks, and what they mostly ask about,
     // so an unclear word is heard as the car command it most likely was.
-    val listeningHint = " The user speaks Arabic (in any dialect), Russian, Polish, Indonesian and English, and sometimes mixes " +
+    val listeningHint = " The user speaks Arabic (in any dialect), Russian, Polish, Indonesian, English and Chinese, and sometimes mixes " +
         "them in one sentence. Most requests are about the car — windows, seats (heating, ventilation, massage), " +
         "the fridge, the A/C, lights, tyre pressure, navigation, music — so when a word is unclear, prefer the reading that is a " +
         "car or assistant request over an unrelated phrase."
     val searchInstruction = if (webSearch) {
         " For questions about current information — news, weather, sports results, prices, opening hours — " +
-            "use Google Search, then answer in one or two spoken sentences without reading out links or sources."
+            "call web_search, which searches Baidu (百度搜索), then answer in one or two spoken sentences without reading " +
+            "out links or sources. Use the returned results; if the search fails or returns nothing, say so briefly."
     } else ""
     // Memory, when the user has it on: what it knows, how to add to it, and what was just said.
     val memoryInstruction = buildString {
@@ -429,6 +446,12 @@ fun voiceAssistantSystemPrompt(
         " Music may be playing in the car. Sung words and other music are not the driver speaking to you: ignore them, and " +
             "answer only when a person speaks to you."
     } else ""
+    // A protocol without function calling (Doubao's full-duplex dialogue) gets only the conversational instructions:
+    // telling it to call tools that cannot be invoked would make it promise actions it cannot perform.
+    if (!toolsAvailable) {
+        return "You are a concise voice assistant built into a car's head unit. $languageInstruction$dialectInstruction$indonesianInstruction " +
+            "Keep replies short — they will be read aloud.$musicInstruction$languageReminder"
+    }
     return "You are a concise voice assistant built into a car's head unit. $languageInstruction$dialectInstruction$indonesianInstruction " +
         "Keep replies short — they will be read aloud.$listeningHint When the user asks to be taken somewhere, call " +
         "navigate_to with the place name instead of describing the route.$navigationAppInstruction$favoritePlacesInstruction When the user asks to open an app, call " +
@@ -459,6 +482,7 @@ object ReplyLanguage {
         if (letters.isEmpty()) return null
         val arabic = letters.count { it in '\u0600'..'\u06FF' || it in '\u0750'..'\u077F' || it in '\uFB50'..'\uFDFF' || it in '\uFE70'..'\uFEFF' }
         val cyrillic = letters.count { it in '\u0400'..'\u052F' }
+        val han = letters.count { it in '\u3400'..'\u4DBF' || it in '\u4E00'..'\u9FFF' }
         return when (language) {
             AssistantLanguage.AUTO -> null
             // Names and a few English words inside an Arabic reply are fine; a reply with no Arabic at all is not.
@@ -469,9 +493,11 @@ object ReplyLanguage {
             AssistantLanguage.RUSSIAN -> cyrillic > 0
             // Polish is written in the Latin script, like English and Spanish, so its letters cannot prove it (a short
             // reply may have no accented letter at all): only a reply in another script is certainly not Polish.
-            AssistantLanguage.POLISH -> arabic == 0 && cyrillic == 0
+            AssistantLanguage.POLISH -> arabic == 0 && cyrillic == 0 && han == 0
             // Indonesian is written in plain Latin letters, so, as with Polish, only another script rules it out.
-            AssistantLanguage.INDONESIAN -> arabic == 0 && cyrillic == 0
+            AssistantLanguage.INDONESIAN -> arabic == 0 && cyrillic == 0 && han == 0
+            // Names and a few English words inside a Chinese reply are fine; a reply with no Han character is not.
+            AssistantLanguage.CHINESE -> han > 0
         }
     }
 }

@@ -25,6 +25,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.bydassistantng.R
@@ -36,6 +37,7 @@ import com.bydassistantng.audio.VoiceSpeaker
 import com.bydassistantng.data.ArabicDialect
 import com.bydassistantng.data.AssistantLanguage
 import com.bydassistantng.data.AssistantVoices
+import com.bydassistantng.gemini.ApiFormat
 import com.bydassistantng.greeting.GreetingCoordinator
 import com.bydassistantng.memory.AddOutcome
 import com.bydassistantng.memory.MemoryFact
@@ -64,10 +66,16 @@ internal fun AssistantPane(viewModel: SettingsViewModel) {
     val context = LocalContext.current
     LaunchedEffect(Unit) { viewModel.findHeadrestSpeaker() }
     val hasApiKey by viewModel.hasApiKey.collectAsState()
+    val apiFormat by viewModel.apiFormat.collectAsState()
+    val apiBaseUrl by viewModel.apiBaseUrl.collectAsState()
+    val apiModel by viewModel.apiModel.collectAsState()
+    val doubaoAppId by viewModel.doubaoAppId.collectAsState()
+    val doubaoVoice by viewModel.doubaoVoice.collectAsState()
     val apiKeyMessage by viewModel.apiKeyMessage.collectAsState()
     var showLanguageChoice by remember { mutableStateOf(false) }
     var showDialectChoice by remember { mutableStateOf(false) }
     var showVoiceChoice by remember { mutableStateOf(false) }
+    var showApiFormatChoice by remember { mutableStateOf(false) }
     var showApiKey by remember { mutableStateOf(false) }
 
     if (showLanguageChoice) {
@@ -107,11 +115,28 @@ internal fun AssistantPane(viewModel: SettingsViewModel) {
             onDismiss = { showVoiceChoice = false },
         )
     }
+    if (showApiFormatChoice) {
+        ChoiceDialog(
+            title = stringResource(R.string.api_format_title),
+            options = ApiFormat.entries.map { ChoiceOption(it.name, it.label()) },
+            selectedKey = apiFormat.name,
+            onSelect = { key ->
+                ApiFormat.entries.find { it.name == key }?.let { viewModel.setApiFormat(it) }
+                showApiFormatChoice = false
+            },
+            onDismiss = { showApiFormatChoice = false },
+        )
+    }
     if (showApiKey) {
         ApiKeyDialog(
             hasKey = hasApiKey,
+            format = apiFormat,
+            endpoint = apiBaseUrl,
+            model = apiModel,
+            appId = doubaoAppId,
+            voice = doubaoVoice,
             message = apiKeyMessage,
-            onSave = { viewModel.updateApiKey(it) },
+            onSave = { endpoint, key, model, appId, voice -> viewModel.updateApiSettings(apiFormat, endpoint, key, model, appId, voice) },
             onClear = { viewModel.clearApiKey() },
             onDismiss = { showApiKey = false },
         )
@@ -120,13 +145,21 @@ internal fun AssistantPane(viewModel: SettingsViewModel) {
     Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
         SettingsSection(stringResource(R.string.group_setup)) {
             row {
+                ChoiceSetting(
+                    title = stringResource(R.string.api_format_title),
+                    subtitle = stringResource(R.string.api_format_hint),
+                    value = apiFormat.label(),
+                    onClick = { showApiFormatChoice = true },
+                )
+            }
+            row {
                 val open = {
                     viewModel.clearApiKeyMessage()
                     showApiKey = true
                 }
                 SettingRow(
                     title = stringResource(R.string.api_key_title),
-                    subtitle = stringResource(if (hasApiKey) R.string.api_key_saved else R.string.api_key_none),
+                    subtitle = if (hasApiKey) stringResource(R.string.api_saved_endpoint, apiBaseUrl) else stringResource(R.string.api_key_none),
                     onClick = open,
                     trailing = {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -532,15 +565,24 @@ private fun MusicDuck.description(): String = stringResource(
     },
 )
 
-/** Where the Gemini API key is entered: a field, Save, Clear (when one is saved), and where to get one. */
+/** Where the API request address, format, model and key are entered: fields, Save, Clear (when one is saved), and where to get a key. */
 @Composable
 private fun ApiKeyDialog(
     hasKey: Boolean,
+    format: ApiFormat,
+    endpoint: String,
+    model: String,
+    appId: String,
+    voice: String,
     message: String?,
-    onSave: (String) -> Unit,
+    onSave: (String, String, String, String, String) -> Unit,
     onClear: () -> Unit,
     onDismiss: () -> Unit,
 ) {
+    var endpointInput by remember(endpoint) { mutableStateOf(endpoint) }
+    var modelInput by remember(model) { mutableStateOf(model) }
+    var appIdInput by remember(appId) { mutableStateOf(appId) }
+    var voiceInput by remember(voice) { mutableStateOf(voice) }
     var input by remember { mutableStateOf("") }
     AppAlertDialog(
         onDismissRequest = onDismiss,
@@ -552,31 +594,107 @@ private fun ApiKeyDialog(
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 OutlinedTextField(
+                    value = endpointInput,
+                    onValueChange = { endpointInput = it },
+                    label = { Text(stringResource(R.string.api_endpoint_label)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+                )
+                Text(
+                    stringResource(
+                        when (format) {
+                            ApiFormat.GEMINI -> R.string.api_endpoint_hint
+                            ApiFormat.OPENAI -> R.string.api_endpoint_hint_openai
+                            ApiFormat.DOUBAO -> R.string.api_endpoint_hint_doubao
+                        },
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 4.dp),
+                )
+                if (format != ApiFormat.GEMINI) {
+                    OutlinedTextField(
+                        value = modelInput,
+                        onValueChange = { modelInput = it },
+                        label = { Text(stringResource(R.string.api_model_label)) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+                    )
+                    if (format == ApiFormat.DOUBAO) {
+                        Text(
+                            stringResource(R.string.doubao_model_hint),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(top = 4.dp),
+                        )
+                    }
+                }
+                if (format == ApiFormat.DOUBAO) {
+                    OutlinedTextField(
+                        value = appIdInput,
+                        onValueChange = { appIdInput = it },
+                        label = { Text(stringResource(R.string.doubao_app_id_label)) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+                    )
+                    Text(
+                        stringResource(R.string.doubao_auth_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 4.dp),
+                    )
+                    OutlinedTextField(
+                        value = voiceInput,
+                        onValueChange = { voiceInput = it },
+                        label = { Text(stringResource(R.string.doubao_voice_label)) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+                    )
+                    Text(
+                        stringResource(R.string.doubao_voice_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 4.dp),
+                    )
+                }
+                OutlinedTextField(
                     value = input,
                     onValueChange = { input = it },
                     label = { Text(stringResource(R.string.api_key_new_label)) },
                     singleLine = true,
+                    visualTransformation = PasswordVisualTransformation(),
                     modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
                 )
                 message?.let { Text(it, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 4.dp)) }
-                AiStudioKeyLink(modifier = Modifier.padding(top = 8.dp))
+                if (format == ApiFormat.GEMINI) {
+                    AiStudioKeyLink(modifier = Modifier.padding(top = 8.dp))
+                }
                 if (hasKey) {
                     TextButton(onClick = onClear) { Text(stringResource(R.string.action_clear)) }
                 }
             }
         },
         confirmButton = {
+            val filled = endpointInput.isNotBlank() && input.isNotBlank() &&
+                (format == ApiFormat.GEMINI || modelInput.isNotBlank()) &&
+                (format != ApiFormat.DOUBAO || voiceInput.isNotBlank())
             TextButton(
-                enabled = input.isNotBlank(),
-                onClick = {
-                    onSave(input)
-                    input = ""
-                },
+                enabled = filled,
+                onClick = { onSave(endpointInput, input, modelInput, appIdInput, voiceInput) },
             ) { Text(stringResource(R.string.action_save)) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_close)) } },
     )
 }
+
+@Composable
+private fun ApiFormat.label(): String = stringResource(
+    when (this) {
+        ApiFormat.GEMINI -> R.string.api_format_gemini
+        ApiFormat.OPENAI -> R.string.api_format_openai
+        ApiFormat.DOUBAO -> R.string.api_format_doubao
+    },
+)
 
 /** What the assistant remembers, with a way to take things out, add a note by typing, and clear the lot. */
 @Composable

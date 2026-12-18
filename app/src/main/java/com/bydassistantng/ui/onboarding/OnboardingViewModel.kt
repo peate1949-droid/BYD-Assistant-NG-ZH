@@ -7,6 +7,8 @@ import com.bydassistantng.R
 import com.bydassistantng.data.AssistantLanguage
 import com.bydassistantng.data.PreferencesRepository
 import com.bydassistantng.data.SecureCredentials
+import com.bydassistantng.gemini.ApiEndpoint
+import com.bydassistantng.gemini.ApiFormat
 import com.bydassistantng.util.AppLanguage
 import com.bydassistantng.util.AppLanguageChoice
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -48,14 +50,51 @@ class OnboardingViewModel @Inject constructor(
         viewModelScope.launch { preferencesRepository.markAutoStartVisited() }
     }
 
-    fun saveApiKeyAndFinish(apiKey: String, onFinished: () -> Unit) {
+    fun saveApiSettingsAndFinish(
+        format: ApiFormat,
+        baseUrl: String,
+        model: String,
+        apiKey: String,
+        appId: String,
+        voice: String,
+        onFinished: () -> Unit,
+    ) {
+        val normalizedUrl = ApiEndpoint.normalizeBaseUrl(format, baseUrl)
+        if (normalizedUrl == null) {
+            _errorMessage.value = AppLanguage.string(context, R.string.api_endpoint_invalid)
+            return
+        }
+        val modelName = model.trim()
+        if (format != ApiFormat.GEMINI && modelName.isEmpty()) {
+            _errorMessage.value = AppLanguage.string(context, R.string.api_model_required)
+            return
+        }
+        val voiceId = voice.trim()
+        if (format == ApiFormat.DOUBAO && voiceId.isEmpty()) {
+            _errorMessage.value = AppLanguage.string(context, R.string.doubao_voice_required)
+            return
+        }
         if (apiKey.isBlank()) {
             _errorMessage.value = AppLanguage.string(context, R.string.onb_enter_key)
             return
         }
+        val appIdValue = appId.trim()
         viewModelScope.launch {
             val saved = secureCredentials.setApiKey(apiKey.trim())
             if (!saved) {
+                _errorMessage.value = AppLanguage.string(context, R.string.api_save_failed)
+                return@launch
+            }
+            val settingsSaved = runCatching {
+                preferencesRepository.setApiFormat(format)
+                preferencesRepository.setApiBaseUrl(format, normalizedUrl)
+                if (format != ApiFormat.GEMINI) preferencesRepository.setApiModel(modelName)
+                if (format == ApiFormat.DOUBAO) {
+                    preferencesRepository.setDoubaoAppId(appIdValue)
+                    preferencesRepository.setDoubaoVoice(voiceId)
+                }
+            }.isSuccess
+            if (!settingsSaved) {
                 _errorMessage.value = AppLanguage.string(context, R.string.api_save_failed)
                 return@launch
             }

@@ -27,8 +27,6 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 private const val TAG = "GeminiLiveClient"
-private const val LIVE_WS_URL = "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent"
-private const val LIVE_HOST_URL = "https://generativelanguage.googleapis.com/"
 private const val INPUT_AUDIO_MIME = "audio/pcm;rate=16000"
 
 /** One session's worth of events, delivered in order; [Closed]/[Failed] always end the sequence. */
@@ -50,7 +48,7 @@ sealed interface LiveEvent {
  * orchestration ([LiveConversationController]); this class only knows the wire protocol.
  */
 @Singleton
-class GeminiLiveClient @Inject constructor() {
+class GeminiLiveClient @Inject constructor() : RealtimeVoiceClient {
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = false }
     private val httpClient = OkHttpClient.Builder()
         .pingInterval(15, TimeUnit.SECONDS)
@@ -64,7 +62,7 @@ class GeminiLiveClient @Inject constructor() {
 
     private var webSocket: WebSocket? = null
     private val events = MutableSharedFlow<LiveEvent>(extraBufferCapacity = 64)
-    val eventFlow: SharedFlow<LiveEvent> = events.asSharedFlow()
+    override val eventFlow: SharedFlow<LiveEvent> = events.asSharedFlow()
 
     // Bumped on every connect and every close. A closed socket's onClosed/onFailure fires
     // asynchronously — possibly after a brand-new session has already subscribed to [events] — and
@@ -73,27 +71,27 @@ class GeminiLiveClient @Inject constructor() {
 
     /** True from the moment the server confirms setup until the socket fails, closes or is closed —
      * lets a conversation that sat idle between turns find out the server dropped it. */
-    @Volatile var isOpen = false
+    @Volatile override var isOpen = false
         private set
 
     /** Why the last [connectAndSetup] failed, or null if it succeeded (or merely timed out with no
      * error — which on a head unit tethered to a phone usually still means the network). */
-    @Volatile var lastSetupFailure: FailureKind? = null
+    @Volatile override var lastSetupFailure: FailureKind? = null
         private set
 
-    @Volatile var lastSetupTimedOut = false
+    @Volatile override var lastSetupTimedOut = false
         private set
 
     /**
-     * Opens a connection to the Live API's host and leaves it in the pool, so that the next session's
+     * Opens a connection to the API host and leaves it in the pool, so that the next session's
      * socket can skip the DNS lookup, TCP connect and TLS handshake (about half a second on the head unit's
      * phone-tethered network when they are cold). Fire and forget: a failure only means the next session
      * connects the usual way. Carries no key.
      */
-    fun preconnect() {
+    override fun preconnect(baseUrl: String) {
         if (NetworkDebug.simulateOffline) return
         preconnectedAtMs = SystemClock.elapsedRealtime()
-        val request = Request.Builder().url(LIVE_HOST_URL).head().build()
+        val request = Request.Builder().url(ApiEndpoint.preconnectUrl(baseUrl)).head().build()
         preconnectClient.newCall(request).enqueue(object : Callback {
             override fun onFailure(call: Call, e: IOException) = Unit
             override fun onResponse(call: Call, response: Response) = response.close()
@@ -106,8 +104,9 @@ class GeminiLiveClient @Inject constructor() {
      * callers should fall back to the classic REST path on false, not retry indefinitely, since a
      * Live-capable model being a preview model means outright unavailability is a real outcome.
      */
-    suspend fun connectAndSetup(
+    override suspend fun connectAndSetup(
         apiKey: String,
+        baseUrl: String,
         model: String,
         systemInstruction: GeminiContent,
         tools: List<GeminiTool>?,
@@ -123,8 +122,14 @@ class GeminiLiveClient @Inject constructor() {
         val startedAt = SystemClock.elapsedRealtime()
         var openedAt: Long
 
-        val baseUrl = if (NetworkDebug.simulateOffline) LIVE_WS_URL.replace("generativelanguage.googleapis.com", "offline.invalid") else LIVE_WS_URL
-        val request = Request.Builder().url("$baseUrl?key=$apiKey").build()
+        val wsUrl = ApiEndpoint.webSocketUrl(baseUrl)
+        val effectiveUrl = if (NetworkDebug.simulateOffline) {
+            val scheme = if (wsUrl.startsWith("wss://")) "wss" else "ws"
+            "$scheme://offline.invalid${wsUrl.substringAfter("://").substringAfter('/').let { "/$it" }}"
+        } else {
+            wsUrl
+        }
+        val request = Request.Builder().url("$effectiveUrl?key=${java.net.URLEncoder.encode(apiKey, "UTF-8")}").build()
         webSocket = httpClient.newWebSocket(request, object : WebSocketListener() {
             override fun onOpen(ws: WebSocket, response: Response) {
                 if (!isCurrent()) return
@@ -142,7 +147,7 @@ class GeminiLiveClient @Inject constructor() {
                     ),
                 )
                 val functions = tools?.sumOf { it.functionDeclarations?.size ?: 0 } ?: 0
-                val search = tools?.any { it.googleSearch != null } == true
+                val search = tools?.any { tool -> tool.functionDeclarations?.any { it.name == WebSearchTool.FUNCTION_NAME } == true } == true
                 openedAt = SystemClock.elapsedRealtime()
                 setupSentAtMs = openedAt
                 val warm = preconnectedAtMs.takeIf { it > 0 }?.let { "pre-connected ${(startedAt - it) / 1000}s before" } ?: "not pre-connected"
@@ -200,27 +205,27 @@ class GeminiLiveClient @Inject constructor() {
         return result
     }
 
-    fun sendAudioChunk(pcm: ByteArray) {
+    override fun sendAudioChunk(pcm: ByteArray) {
         val message = LiveClientMessage(realtimeInput = LiveRealtimeInput(audio = LiveBlob(Base64.encodeToString(pcm, Base64.NO_WRAP), INPUT_AUDIO_MIME)))
         webSocket?.send(json.encodeToString(LiveClientMessage.serializer(), message))
     }
 
     /** Tells the server no more audio is coming for now (e.g. the user tapped to stop) — the
      * server can still be reopened for a later turn by simply sending audio again. */
-    fun sendAudioStreamEnd() {
+    override fun sendAudioStreamEnd() {
         webSocket?.send(json.encodeToString(LiveClientMessage.serializer(), LiveClientMessage(realtimeInput = LiveRealtimeInput(audioStreamEnd = true))))
     }
 
     /** A message in text, as if said: the model answers it by voice. Used to have the assistant speak first. */
-    fun sendText(text: String) {
+    override fun sendText(text: String) {
         webSocket?.send(json.encodeToString(LiveClientMessage.serializer(), LiveClientMessage(realtimeInput = LiveRealtimeInput(text = text))))
     }
 
-    fun sendToolResponses(responses: List<LiveFunctionResponse>) {
+    override fun sendToolResponses(responses: List<LiveFunctionResponse>) {
         webSocket?.send(json.encodeToString(LiveClientMessage.serializer(), LiveClientMessage(toolResponse = LiveToolResponse(responses))))
     }
 
-    fun close() {
+    override fun close() {
         generation.incrementAndGet() // see [generation]: drop this socket's late callbacks
         isOpen = false
         webSocket?.close(1000, "done")

@@ -19,6 +19,8 @@ import com.bydassistantng.audio.VoiceSensitivity
 import com.bydassistantng.audio.VoiceSpeaker
 import com.bydassistantng.navigation.FavoritePlace
 import com.bydassistantng.navigation.FavoritePlaces
+import com.bydassistantng.gemini.ApiEndpoint
+import com.bydassistantng.gemini.ApiFormat
 import com.bydassistantng.navigation.SavePlaceResult
 import com.bydassistantng.util.WheelKeys
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -28,7 +30,7 @@ import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 import javax.inject.Singleton
 
-enum class AssistantLanguage(val bcp47: String) { AUTO(""), ENGLISH("en"), ARABIC("ar"), RUSSIAN("ru"), POLISH("pl"), INDONESIAN("id") }
+enum class AssistantLanguage(val bcp47: String) { AUTO(""), ENGLISH("en"), ARABIC("ar"), RUSSIAN("ru"), POLISH("pl"), INDONESIAN("id"), CHINESE("zh-CN") }
 
 /** Which Arabic the assistant should speak. [MATCH] says nothing, so the model follows the user. */
 enum class ArabicDialect(val promptName: String?) {
@@ -61,6 +63,11 @@ class PreferencesRepository @Inject constructor(@ApplicationContext context: Con
         val BARGE_IN_ENABLED = booleanPreferencesKey("barge_in_enabled")
         val ARABIC_DIALECT = stringPreferencesKey("arabic_dialect")
         val ASSISTANT_VOICE = stringPreferencesKey("assistant_voice")
+        val API_FORMAT = stringPreferencesKey("api_format")
+        val API_BASE_URL = stringPreferencesKey("api_base_url")
+        val API_MODEL = stringPreferencesKey("api_model")
+        val DOUBAO_APP_ID = stringPreferencesKey("doubao_app_id")
+        val DOUBAO_VOICE = stringPreferencesKey("doubao_voice")
         val WEB_SEARCH_ENABLED = booleanPreferencesKey("web_search_enabled")
         val ONBOARDING_COMPLETED = booleanPreferencesKey("onboarding_completed")
         val AUTO_START_VISITED_AT = longPreferencesKey("auto_start_visited_at")
@@ -116,6 +123,53 @@ class PreferencesRepository @Inject constructor(@ApplicationContext context: Con
     val assistantVoice: Flow<String> = dataStore.data.map { it[Keys.ASSISTANT_VOICE] ?: "" }
     suspend fun setAssistantVoice(voiceName: String) {
         dataStore.edit { it[Keys.ASSISTANT_VOICE] = voiceName }
+    }
+
+    /** Which wire format the API request address speaks: Gemini's own protocol or OpenAI's. */
+    val apiFormat: Flow<ApiFormat> = dataStore.data.map { ApiFormat.from(it[Keys.API_FORMAT]) }
+    suspend fun setApiFormat(format: ApiFormat) {
+        dataStore.edit { it[Keys.API_FORMAT] = format.key }
+    }
+
+    /** The user's API request address, or the default for the chosen format until they enter another. */
+    val apiBaseUrl: Flow<String> = dataStore.data.map { prefs ->
+        ApiEndpoint.baseUrlOr(ApiFormat.from(prefs[Keys.API_FORMAT]), prefs[Keys.API_BASE_URL])
+    }
+    suspend fun setApiBaseUrl(format: ApiFormat, url: String) {
+        val normalized = ApiEndpoint.normalizeBaseUrl(format, url) ?: return
+        dataStore.edit { it[Keys.API_BASE_URL] = normalized }
+    }
+
+    /** The model name for the configured format (OpenAI chat model, Doubao realtime model; ignored by Gemini). */
+    val apiModel: Flow<String> = dataStore.data.map { prefs ->
+        val format = ApiFormat.from(prefs[Keys.API_FORMAT])
+        prefs[Keys.API_MODEL]?.trim()?.takeIf { it.isNotEmpty() } ?: ApiEndpoint.defaultModel(format)
+    }
+    suspend fun setApiModel(model: String) {
+        val trimmed = model.trim()
+        dataStore.edit { prefs ->
+            if (trimmed.isEmpty()) prefs.remove(Keys.API_MODEL) else prefs[Keys.API_MODEL] = trimmed
+        }
+    }
+
+    /** Volcano Engine old-console App ID, used with the access key as X-Api-App-Key / X-Api-Access-Key. Empty for a new-console API key. */
+    val doubaoAppId: Flow<String> = dataStore.data.map { it[Keys.DOUBAO_APP_ID]?.trim().orEmpty() }
+    suspend fun setDoubaoAppId(appId: String) {
+        val trimmed = appId.trim()
+        dataStore.edit { prefs ->
+            if (trimmed.isEmpty()) prefs.remove(Keys.DOUBAO_APP_ID) else prefs[Keys.DOUBAO_APP_ID] = trimmed
+        }
+    }
+
+    /** Doubao voice ID for the full-duplex realtime session (the protocol's `audio.output.voice`). */
+    val doubaoVoice: Flow<String> = dataStore.data.map { prefs ->
+        prefs[Keys.DOUBAO_VOICE]?.trim()?.takeIf { it.isNotEmpty() } ?: ApiEndpoint.DEFAULT_DOUBAO_VOICE
+    }
+    suspend fun setDoubaoVoice(voice: String) {
+        val trimmed = voice.trim()
+        dataStore.edit { prefs ->
+            if (trimmed.isEmpty()) prefs.remove(Keys.DOUBAO_VOICE) else prefs[Keys.DOUBAO_VOICE] = trimmed
+        }
     }
 
     /** Lets the assistant look things up on Google when asked something it can't answer from memory

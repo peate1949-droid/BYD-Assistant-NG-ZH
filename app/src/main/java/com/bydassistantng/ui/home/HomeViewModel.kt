@@ -8,9 +8,10 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.bydassistantng.audio.AudioRecorder
 import com.bydassistantng.audio.LiveBroadcast
-import com.bydassistantng.audio.TextToSpeechEngine
+import com.bydassistantng.audio.ReplySpeaker
 import com.bydassistantng.data.CoreFeatures
 import com.bydassistantng.data.PreferencesRepository
+import com.bydassistantng.gemini.ApiFormat
 import com.bydassistantng.gemini.ConversationController
 import com.bydassistantng.gemini.LiveConversationController
 import com.bydassistantng.gemini.TurnStatus
@@ -22,6 +23,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.io.File
@@ -52,8 +54,8 @@ class HomeViewModel @Inject constructor(
     private val audioRecorder: AudioRecorder,
     private val conversationController: ConversationController,
     private val liveConversationController: LiveConversationController,
-    private val ttsEngine: TextToSpeechEngine,
-    preferencesRepository: PreferencesRepository,
+    private val replySpeaker: ReplySpeaker,
+    private val preferencesRepository: PreferencesRepository,
     private val updateManager: UpdateManager,
     private val liveBroadcast: LiveBroadcast,
     @ApplicationContext private val context: Context,
@@ -89,13 +91,24 @@ class HomeViewModel @Inject constructor(
     private fun startNewTurn() {
         viewModelScope.launch {
             _uiState.value = HomeUiState.Connecting
-            val liveStarted = liveConversationController.start { status -> handleLiveStatus(status) }
-            if (liveStarted) {
-                _uiState.value = HomeUiState.Listening
-                return@launch
-            }
+            val format = preferencesRepository.apiFormat.first()
+            if (format != ApiFormat.OPENAI) {
+                val liveStarted = liveConversationController.start { status -> handleLiveStatus(status) }
+                if (liveStarted) {
+                    _uiState.value = HomeUiState.Listening
+                    return@launch
+                }
+                if (format == ApiFormat.DOUBAO) {
+                    AppLogger.log(TAG, "Doubao realtime unavailable — no classic REST fallback for this format")
+                    val message = liveConversationController.lastStartMessage.ifBlank { AppLanguage.string(context, R.string.fail_generic) }
+                    _uiState.value = HomeUiState.Error(message)
+                    return@launch
+                }
 
-            AppLogger.log(TAG, "Live unavailable this turn, falling back to the classic pipeline")
+                AppLogger.log(TAG, "Live unavailable this turn, falling back to the classic pipeline")
+            } else {
+                AppLogger.log(TAG, "OpenAI-format API: using the classic pipeline")
+            }
             val file = audioRecorder.start(onMaxDurationReached = { onMicTapped() }, onSilenceDetected = { onMicTapped() })
             _uiState.value = if (file != null) HomeUiState.Listening else HomeUiState.Error(AppLanguage.string(context, R.string.err_cant_record))
         }
@@ -124,8 +137,8 @@ class HomeViewModel @Inject constructor(
             }
             file.delete()
             // The classic path only ever gets text back — Live produces real audio output itself,
-            // so only this fallback path still needs a local TTS call.
-            toSpeak?.let { ttsEngine.speak(it.text, it.language) }
+            // so only this fallback path still needs a spoken reply.
+            toSpeak?.let { replySpeaker.speak(it.text, it.language) }
         }
     }
 

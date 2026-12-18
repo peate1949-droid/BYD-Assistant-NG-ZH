@@ -36,6 +36,9 @@
     <uses-permission android:name="android.permission.BYDAUTO_SETTING_COMMON" tools:ignore="ProtectedPermissions" />
     <uses-permission android:name="android.permission.BYDAUTO_SETTING_GET" tools:ignore="ProtectedPermissions" />
     <uses-permission android:name="android.permission.BYDAUTO_SETTING_SET" tools:ignore="ProtectedPermissions" />
+    <!-- Read-only gear state, so the trunk can be refused unless the car is in P (Park). -->
+    <uses-permission android:name="android.permission.BYDAUTO_GEARBOX_COMMON" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.BYDAUTO_GEARBOX_GET" tools:ignore="ProtectedPermissions" />
 
     <!-- The exterior speaker (an experimental feature, off until switched on) raises the navigation stream's
          level when that is at zero and boosts its own track's loudness. -->

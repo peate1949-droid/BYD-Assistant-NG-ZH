@@ -91,15 +91,13 @@ class AssistantSetupTest {
     }
 
     @Test
-    fun driveModesNeedABuildThatCanDoThemAndArmedVehicleControl() {
+    fun driveModeRequestsAreNeverOfferedByDefault_likeEngineCommands() {
         val tool = "set_drive_mode"
-        // Never in a build without a drive mode switch, armed or not.
+        // Hard-disabled by default at every call site, even if a caller still passes the experimental flag.
         assertFalse(tool in names(assistantTools(vehicleControlEnabled = true, conversation = true)))
-        // Not without vehicle control armed, even where the build has it.
         assertFalse(tool in names(assistantTools(vehicleControlEnabled = false, conversation = true, driveModes = true)))
-        // Not in a one-shot request: there is no conversation to hear what the car answered.
         assertFalse(tool in names(assistantTools(vehicleControlEnabled = true, conversation = false, driveModes = true)))
-        assertTrue(tool in names(assistantTools(vehicleControlEnabled = true, conversation = true, driveModes = true)))
+        assertFalse(tool in names(assistantTools(vehicleControlEnabled = true, conversation = true, driveModes = true)))
     }
 
     @Test
@@ -115,23 +113,22 @@ class AssistantSetupTest {
     }
 
     @Test
-    fun webSearchIsAnExtraToolOnlyWhenOn() {
+    fun webSearchIsAFunctionToolOnlyWhenOn() {
+        assertTrue(names(assistantTools(false, webSearch = false)).none { it == WebSearchTool.FUNCTION_NAME })
         assertTrue(assistantTools(false, webSearch = false).none { it.googleSearch != null })
         val withSearch = assistantTools(false, webSearch = true)
-        assertEquals(1, withSearch.count { it.googleSearch != null })
-        // Search is its own tool object, not mixed into the function list.
-        assertTrue(withSearch.filter { it.googleSearch != null }.all { it.functionDeclarations == null })
+        assertEquals(1, names(withSearch).count { it == WebSearchTool.FUNCTION_NAME })
+        // The old server-side Google Search grounding tool is no longer offered.
+        assertTrue(withSearch.none { it.googleSearch != null })
     }
 
     @Test
-    fun theSearchToolIsEncodedAsAnEmptyObject_andFunctionToolsLeaveItOut() {
+    fun theSearchToolIsAFunctionDeclarationAndGoogleSearchIsNotUsed() {
         val tools = assistantTools(false, webSearch = true)
         val setup = LiveClientSetupMessage(LiveSetup(model = "models/m", generationConfig = LiveGenerationConfig(listOf("AUDIO")), tools = tools))
         val text = json.encodeToString(LiveClientSetupMessage.serializer(), setup)
-        assertTrue(text, text.contains("\"googleSearch\":{}"))
-        // The function-declarations tool must not carry a null googleSearch (the API would reject the field).
-        val functionTool = json.encodeToString(GeminiTool.serializer(), tools.first())
-        assertFalse(functionTool, functionTool.contains("googleSearch"))
+        assertTrue(text, text.contains("\"name\":\"web_search\""))
+        assertFalse(text, text.contains("googleSearch"))
     }
 
     @Test
@@ -185,8 +182,21 @@ class AssistantSetupTest {
 
     @Test
     fun searchGuidanceIsOnlyGivenWhenSearchIsOn() {
-        assertTrue(voiceAssistantSystemPrompt(AssistantLanguage.AUTO, webSearch = true).contains("Google Search"))
-        assertFalse(voiceAssistantSystemPrompt(AssistantLanguage.AUTO, webSearch = false).contains("Google Search"))
+        val on = voiceAssistantSystemPrompt(AssistantLanguage.AUTO, webSearch = true)
+        assertTrue(on, on.contains("web_search"))
+        assertTrue(on, on.contains("Baidu"))
+        assertFalse(on, on.contains("Google Search"))
+        assertFalse(voiceAssistantSystemPrompt(AssistantLanguage.AUTO, webSearch = false).contains("web_search"))
+    }
+
+    @Test
+    fun aProtocolWithoutToolsGetsOnlyConversationalInstructions() {
+        val prompt = voiceAssistantSystemPrompt(AssistantLanguage.CHINESE, conversation = true, webSearch = true, toolsAvailable = false)
+        assertTrue(prompt, prompt.contains("Keep replies short"))
+        assertTrue(prompt, prompt.contains("Always reply in Chinese"))
+        assertFalse(prompt, prompt.contains("navigate_to"))
+        assertFalse(prompt, prompt.contains("open_app"))
+        assertFalse(prompt, prompt.contains("web_search"))
     }
 
     @Test
@@ -199,7 +209,7 @@ class AssistantSetupTest {
 
     @Test
     fun aFixedReplyLanguageIsSaidAsAFirmRuleAtTheStartAndAgainAtTheEnd() {
-        for ((language, name) in listOf(AssistantLanguage.ARABIC to "Arabic", AssistantLanguage.ENGLISH to "English", AssistantLanguage.RUSSIAN to "Russian", AssistantLanguage.POLISH to "Polish", AssistantLanguage.INDONESIAN to "Indonesian")) {
+        for ((language, name) in listOf(AssistantLanguage.ARABIC to "Arabic", AssistantLanguage.ENGLISH to "English", AssistantLanguage.RUSSIAN to "Russian", AssistantLanguage.POLISH to "Polish", AssistantLanguage.INDONESIAN to "Indonesian", AssistantLanguage.CHINESE to "Chinese")) {
             val prompt = voiceAssistantSystemPrompt(language, conversation = true)
             assertTrue(prompt.contains("Always reply in $name."))
             assertTrue(prompt.endsWith("ask the user in $name to say it again."))
@@ -247,9 +257,20 @@ class AssistantSetupTest {
             val prompt = voiceAssistantSystemPrompt(language)
             assertTrue(prompt, prompt.contains("natural, everyday Bahasa Indonesia"))
         }
-        for (language in listOf(AssistantLanguage.ENGLISH, AssistantLanguage.ARABIC, AssistantLanguage.RUSSIAN, AssistantLanguage.POLISH)) {
+        for (language in listOf(AssistantLanguage.ENGLISH, AssistantLanguage.ARABIC, AssistantLanguage.RUSSIAN, AssistantLanguage.POLISH, AssistantLanguage.CHINESE)) {
             assertTrue(!voiceAssistantSystemPrompt(language).contains("Bahasa Indonesia"))
         }
+    }
+
+    @Test
+    fun aChineseReplyIsRecognisedByItsCharacters() {
+        assertEquals(true, ReplyLanguage.matches(AssistantLanguage.CHINESE, "好的，车窗已经打开。BYD"))
+        assertEquals(false, ReplyLanguage.matches(AssistantLanguage.CHINESE, "Okay, the window is open."))
+        assertEquals(false, ReplyLanguage.matches(AssistantLanguage.CHINESE, "Хорошо, окно открыто"))
+        assertEquals(false, ReplyLanguage.matches(AssistantLanguage.ENGLISH, "好的，车窗已经打开"))
+        assertEquals(false, ReplyLanguage.matches(AssistantLanguage.POLISH, "好的，车窗已经打开"))
+        assertEquals(false, ReplyLanguage.matches(AssistantLanguage.INDONESIAN, "好的，车窗已经打开"))
+        assertNull(ReplyLanguage.matches(AssistantLanguage.CHINESE, "..."))
     }
 
     @Test
@@ -267,8 +288,8 @@ class AssistantSetupTest {
     @Test
     fun theAutomaticLanguageNamesRussianAmongTheOnesItFollows() {
         val auto = voiceAssistantSystemPrompt(AssistantLanguage.AUTO)
-        assertTrue(auto, auto.contains("English, Arabic, Russian, Polish or Indonesian"))
-        assertTrue(auto, auto.contains("speaks Arabic (in any dialect), Russian, Polish, Indonesian and English"))
+        assertTrue(auto, auto.contains("English, Arabic, Russian, Polish, Indonesian or Chinese"))
+        assertTrue(auto, auto.contains("speaks Arabic (in any dialect), Russian, Polish, Indonesian, English and Chinese"))
     }
 
     @Test
