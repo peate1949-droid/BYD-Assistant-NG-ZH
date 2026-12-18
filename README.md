@@ -32,7 +32,7 @@
 > 本项目是独立的社区项目，与比亚迪（BYD）、Google、OpenAI 或火山引擎均无关联，也未获得其认可或支持。“BYD”“DiLink”“Gemini”“OpenAI”“豆包”等名称与商标归各自所有者所有。
 > 请自行承担使用风险，尤其在使用车辆控制功能前阅读 [安全与限制](#安全与限制)。
 
-> 🙏 本项目最初衍生自 [Assistant](https://github.com/kangrio/Assistant)（作者 [@kangrio](https://github.com/kangrio)），原始许可说明保留在 [NOTICE.md](NOTICE.md)。当前版本在此基础上进行了大量重写与本地化增强。
+> 🙏 本项目最初衍生自 [Assistant](https://github.com/kangrio/Assistant)（作者 [@kangrio](https://github.com/kangrio)），并基于上游 [BYD Assistant NG](https://github.com/3freet/BYD-Assistant-NG)（作者 [jkabuaufa-tech](https://github.com/jkabuaufa-tech)、[3freet](https://github.com/3freet)）进行本地化与功能增强；原始许可说明保留在 [NOTICE.md](NOTICE.md)。
 
 ---
 
@@ -234,6 +234,7 @@
 ## 🙏 致谢与许可
 
 - 项目最初衍生自 [Assistant](https://github.com/kangrio/Assistant)（[@kangrio](https://github.com/kangrio)），原始版权与许可声明见 [NOTICE.md](NOTICE.md)。
+- 上游 [BYD Assistant NG](https://github.com/3freet/BYD-Assistant-NG) 项目作者：[jkabuaufa-tech](https://github.com/jkabuaufa-tech)、[3freet](https://github.com/3freet)，感谢他们的开源工作。
 - 本项目采用 **GNU General Public License v3** 许可，详见 [LICENSE](LICENSE)。
 - 本项目与比亚迪、Google、OpenAI、火山引擎均无关联；相关名称与商标归各自所有者所有。
 
