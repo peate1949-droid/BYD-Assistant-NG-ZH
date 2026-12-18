@@ -17,7 +17,7 @@ permissions:
 jobs:
   screenshots:
     name: Capture Chinese app screens
-    runs-on: ubuntu-24.04-arm
+    runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
       - name: Check out source
@@ -33,26 +33,28 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4
 
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
       - name: Grant execute permission
         run: chmod +x ./gradlew
 
       - name: Install and drive the app in an emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 30
-          arch: arm64-v8a
-          target: default
-          profile: pixel_2
-          cores: 4
-          ram: 4096
-          # GitHub's hosted ARM64 Ubuntu runner does not expose KVM, so use the emulator's software CPU.
-          emulator-options: -no-window -no-accel -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
-          emulator-boot-timeout: 1200
+          # API 35's x86_64 emulator translates the ARM64 app without changing the production APK.
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          profile: pixel_5
+          force-avd-creation: false
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot-load -no-snapshot-save -camera-back none -camera-front none
           script: |
             adb shell settings put global hide_error_dialogs 1
-            adb shell settings put global window_animation_scale 0
-            adb shell settings put global transition_animation_scale 0
-            adb shell settings put global animator_duration_scale 0
             ./gradlew connectedDebugAndroidTest --no-daemon
             mkdir -p app/build/outputs/ui-preview
             for screenshot in 01-onboarding 02-home 03-assistant-settings 04-api-formats 05-api-settings; do
@@ -61,7 +63,7 @@ jobs:
             cat > app/build/outputs/ui-preview/README.md <<'EOF'
             # Chinese UI preview
 
-            Real screenshots from the ARM64 app running in an Android 11 ARM64 emulator.
+            Real screenshots from the ARM64 app running in an Android 15 emulator.
             The preview build uses no API credentials and makes no assistant or vehicle-control requests.
 
             - `01-onboarding.png` — first-run setup in Simplified Chinese
