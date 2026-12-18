@@ -53,25 +53,17 @@ jobs:
           force-avd-creation: false
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot-load -no-snapshot-save -camera-back none -camera-front none
+          # The runner executes each line as a separate sh -c command, so keep every command on one line.
           script: |
             adb shell settings put global hide_error_dialogs 1
             ./gradlew connectedDebugAndroidTest --no-daemon
             mkdir -p app/build/outputs/ui-preview
-            for screenshot in 01-onboarding 02-home 03-assistant-settings 04-api-formats 05-api-settings; do
-              adb exec-out run-as com.bydassistantng.dev cat "files/ui-preview/${screenshot}.png" > "app/build/outputs/ui-preview/${screenshot}.png"
-            done
-            cat > app/build/outputs/ui-preview/README.md <<'EOF'
-            # Chinese UI preview
-
-            Real screenshots from the ARM64 app running in an Android 15 emulator.
-            The preview build uses no API credentials and makes no assistant or vehicle-control requests.
-
-            - `01-onboarding.png` — first-run setup in Simplified Chinese
-            - `02-home.png` — app home screen
-            - `03-assistant-settings.png` — assistant preferences
-            - `04-api-formats.png` — supported provider formats
-            - `05-api-settings.png` — API endpoint configuration
-            EOF
+            adb exec-out run-as com.bydassistantng.dev cat files/ui-preview/01-onboarding.png > app/build/outputs/ui-preview/01-onboarding.png
+            adb exec-out run-as com.bydassistantng.dev cat files/ui-preview/02-home.png > app/build/outputs/ui-preview/02-home.png
+            adb exec-out run-as com.bydassistantng.dev cat files/ui-preview/03-assistant-settings.png > app/build/outputs/ui-preview/03-assistant-settings.png
+            adb exec-out run-as com.bydassistantng.dev cat files/ui-preview/04-api-formats.png > app/build/outputs/ui-preview/04-api-formats.png
+            adb exec-out run-as com.bydassistantng.dev cat files/ui-preview/05-api-settings.png > app/build/outputs/ui-preview/05-api-settings.png
+            printf '%s\n' '# Chinese UI preview' '' 'Real screenshots from the ARM64 app running in an Android 15 emulator.' 'The preview build uses no API credentials and makes no assistant or vehicle-control requests.' '' '- 01-onboarding.png — first-run setup in Simplified Chinese' '- 02-home.png — app home screen' '- 03-assistant-settings.png — assistant preferences' '- 04-api-formats.png — supported provider formats' '- 05-api-settings.png — API endpoint configuration' > app/build/outputs/ui-preview/README.md
 
       - name: Upload screenshots and test report
         id: upload-preview
