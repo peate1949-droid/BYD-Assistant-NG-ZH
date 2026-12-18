@@ -33,12 +33,6 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4
 
-      - name: Enable KVM
-        run: |
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules
-          sudo udevadm trigger --name-match=kvm
-
       - name: Grant execute permission
         run: chmod +x ./gradlew
 
@@ -47,10 +41,13 @@ jobs:
         with:
           api-level: 30
           arch: arm64-v8a
-          target: google_apis
+          target: default
           profile: pixel_2
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
-          emulator-boot-timeout: 900
+          cores: 4
+          ram: 4096
+          # GitHub's hosted ARM64 Ubuntu runner does not expose KVM, so use the emulator's software CPU.
+          emulator-options: -no-window -no-accel -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          emulator-boot-timeout: 1200
           script: |
             adb shell settings put global hide_error_dialogs 1
             adb shell settings put global window_animation_scale 0
