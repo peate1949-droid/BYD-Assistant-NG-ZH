@@ -45,6 +45,8 @@
 | ![设置，英文](docs/images/settings-en.png) | ![设置，阿拉伯语](docs/images/settings-ar.png) |
 
 > 以上为英文/阿拉伯语界面示例；应用内可在“设置 → 助手 → 应用语言”切换为 **简体中文**。
+>
+> **在 GitHub Actions 查看实际中文界面：**打开 [UI preview 工作流](https://github.com/peate1949-droid/BYD-Assistant-NG-ZH/actions/workflows/ui-preview.yml)，点击 **Run workflow**。运行完成后下载 `chinese-ui-preview` artifact，即可查看首次引导、首页、助手设置和 API 配置截图。该预览在 Android 模拟器中启动并操作真实应用，不需要 API 密钥，也不会调用车辆控制。
 
 ---
 

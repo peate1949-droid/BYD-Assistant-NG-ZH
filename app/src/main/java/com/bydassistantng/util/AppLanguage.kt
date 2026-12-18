@@ -37,7 +37,7 @@ object AppLanguage {
 
     /** The locale the UI uses right now: the chosen one, or the device's. */
     fun locale(context: Context): Locale =
-        choice(context).tag?.let { Locale(it) } ?: systemLocale()
+        choice(context).tag?.let(Locale::forLanguageTag) ?: systemLocale()
 
     fun isArabic(context: Context): Boolean = locale(context).language == "ar"
 
