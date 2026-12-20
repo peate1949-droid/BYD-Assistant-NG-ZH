@@ -518,4 +518,25 @@
     <string name="log_hide_private">隐藏隐私信息</string>
     <string name="log_hide_private_on">您所说的内容和请求、地点、歌曲名、密钥、电子邮件地址、电话号码和网络地址会在此处、分享内容和保存内容中被替换。</string>
     <string name="log_hide_private_off">显示完整日志，其中包含您所说的内容和请求。请仅与信任的人分享。</string>
+
+    <!-- 不依赖 BYD 自启动开关启动 -->
+    <string name="self_start_section">或者不改动该开关</string>
+    <string name="self_start_title">不依赖 BYD 自启动开关启动</string>
+    <string name="self_start_desc">重启车机、应用更新后以及每次车辆通电时，助手都会自动启动，即使自启动界面阻止应用自行启动。</string>
+    <string name="self_start_confirm_title">不依赖 BYD 自启动开关启动？</string>
+    <string name="self_start_confirm_body">应用会添加第二个无障碍服务（它不读取屏幕上的任何内容），通过 ADB 在车机上保留一个轻量辅助进程，并将应用加入电池优化白名单，以便 Android 允许其启动。辅助进程只等待车辆通电，然后启动应用。您可以随时在设置中关闭此功能。</string>
+    <string name="self_start_failed">无法开启。需要为此车机打开 ADB 调试，并在车机的“允许 USB 调试吗？”提示中点击“允许”。</string>
+    <string name="self_start_not_needed">开启“不依赖 BYD 自启动开关启动”时无需此项。</string>
+    <string name="setup_sum_self_start">不依赖 BYD 开关启动。</string>
+    <string name="self_start_service_label">BYD Assistant NG：启动</string>
+    <string name="self_start_service_description">仅在车机启动或应用更新后启动助手。不处理任何事件，也无法读取屏幕。</string>
+    <string name="standby_channel">启动</string>
+    <string name="standby_text">已就绪，等待车辆通电</string>
+
+    <!-- 从设置重新运行引导 -->
+    <string name="setup_again_title">重新运行设置</string>
+    <string name="setup_again_desc">重新走一遍首次设置步骤，未修改的内容会保持不变。</string>
+    <string name="setup_again_intro">未修改的内容会保持不变。</string>
+    <string name="setup_again_key_kept">已保存 API 密钥。留空则保留现有密钥。</string>
+    <string name="setup_again_done">完成</string>
 </resources>

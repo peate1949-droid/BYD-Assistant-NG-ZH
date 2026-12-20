@@ -67,6 +67,7 @@
   - Opening the trunk requires **P (Park)** gear; if the gear cannot be read, the command is refused;
   - Engine, gearbox, motor, brakes, ADAS, radar, security and power domains remain hard-blocked.
 - **Unified tool dispatch**: Gemini Live, Gemini classic REST, OpenAI-compatible and Doubao realtime all use the same vehicle function dispatcher for car controls, navigation, apps, media and Baidu search.
+- **Upstream 1.4.0 updates**: optional “Start without BYD's switch” and “Run setup again”; the app version is now 1.4.0.
 
 ---
 
@@ -82,6 +83,11 @@
 - **Greeting when you get in**: after the car wakes, you sit in the driver's seat and the door shuts, the assistant greets you and reports the time and outside temperature. (Not used by the OpenAI-compatible format, which runs the classic pipeline.)
 - Voice channel: replies and tones play on the car's own voice stream, with music ducking, cabin-noise-adaptive volume and driver headrest output where supported.
 - Memory: short-term memory keeps the last few exchanges for ten minutes; long-term memory stores facts you ask it to remember (addresses, preferred names, preferences). Both stay on the device.
+
+### Start-up and reconfiguration
+
+- **Start without BYD's switch** (off by default; enable it in *Settings → Car* or the auto-start step of setup): the assistant starts after a head-unit restart, after an app update and whenever the car is switched on. The app adds an accessibility service that handles no events, a lightweight helper that runs over ADB waiting for the car to power on, and adds itself to Android's battery-saving allowlist. See [background-start.md](docs/byd-internals/background-start.md).
+- **Run setup again**: open *Settings → App → Run setup again* to revisit the setup steps with current choices shown. Leave the API key field empty to keep the saved key; anything left unchanged stays as it is.
 
 ### Vehicle controls and head-unit features
 
@@ -153,7 +159,8 @@ Configure the API in onboarding or *Settings → Assistant*. API keys are encryp
    - Choose **App language** (Simplified Chinese is available);
    - Choose **API format**, enter the **API request address** and **API key** (Doubao also needs model/voice/App ID as applicable);
    - Configure the steering-wheel button and enable the accessibility service.
-3. On BYD firmware, open the head unit's **auto-start settings** and switch this app's toggle **OFF** so the head unit can start the app itself (see *Open auto-start settings* in the app).
+   You can revisit these steps later in *Settings → App → Run setup again*; unchanged choices are kept.
+3. On BYD firmware, open the head unit's **auto-start settings** and switch this app's toggle **OFF** so the head unit can start the app itself (see *Open auto-start settings* in the app). To leave that switch alone, enable **Start without BYD's switch** in the auto-start setup step or under *Settings → Car* (off by default; requires ADB debugging).
 4. Vehicle control is on by default; disable it in *Settings → Car → Vehicle control* if you only want conversation. Experimental features are off by default and each requires reading a confirmation before enabling.
 
 ### Build
@@ -185,6 +192,7 @@ Vehicle control operates real car functions. Use it only when safe and verify th
 - **Experimental features** (off by default, require confirmation): exterior speaker, live microphone broadcast and instrument cluster. Anything shown on the cluster is in the driver's view, so use it only while parked; these features were tested on one car model and may stop working after a car software update.
 - **Protocol differences**: Gemini Live uses `BidiGenerateContent`; Doubao uses the Seeduplex JSON WebSocket protocol; OpenAI-compatible uses the classic single-turn + non-realtime audio pipeline. Capabilities vary by provider and model; verify against your actual service.
 - **Gear and vehicle state**: actual readings depend on the car model and firmware. If the gear state cannot be read or permissions are unavailable, trunk opening is refused by the safety policy.
+- **Start without BYD's switch** (off by default, requires confirmation): adds an accessibility service that handles no events and reads nothing from the screen, an exported ContentProvider that serves no data and accepts only the shell UID (2000), and a `PowerWatch` helper over ADB that only reads the car's power state. The app is added to Android's battery-saving allowlist, and all of this is removed when the option is turned off. See [background-start.md](docs/byd-internals/background-start.md).
 
 ---
 

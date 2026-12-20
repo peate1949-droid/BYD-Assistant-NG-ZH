@@ -39,6 +39,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -70,6 +71,7 @@ import com.bydassistantng.ui.AppLanguageSelector
 import com.bydassistantng.ui.AssistantLanguageSelector
 import com.bydassistantng.ui.findActivity
 import com.bydassistantng.ui.rememberCarVoiceAssistantSetup
+import com.bydassistantng.ui.rememberSelfStartSetup
 import com.bydassistantng.ui.rememberWheelServiceSetup
 import com.bydassistantng.ui.settings.AttentionColor
 import com.bydassistantng.ui.settings.ChipKind
@@ -92,9 +94,17 @@ private val SPLIT_FROM = 840.dp
  * cannot work without them) and hold up Next; the steering-wheel button, the car's own assistant and auto-start are
  * recommended and can be skipped (a head unit's Settings app can behave unpredictably, and none is worth trapping the
  * user in the setup for: the on-screen mic button works without the wheel button).
+ *
+ * It can be run [again] from Settings: it then shows what is set now, changes only what is changed in it (an empty key
+ * field keeps the saved key), and can be closed at any step.
  */
 @Composable
-fun OnboardingScreen(onFinished: () -> Unit, viewModel: OnboardingViewModel = hiltViewModel()) {
+fun OnboardingScreen(
+    onFinished: () -> Unit,
+    again: Boolean = false,
+    onClose: () -> Unit = {},
+    viewModel: OnboardingViewModel = hiltViewModel(),
+) {
     val context = LocalContext.current
     val language by viewModel.language.collectAsState()
     val appLanguage by viewModel.appLanguage.collectAsState()
@@ -105,6 +115,19 @@ fun OnboardingScreen(onFinished: () -> Unit, viewModel: OnboardingViewModel = hi
     var doubaoAppId by remember { mutableStateOf("") }
     var doubaoVoice by remember { mutableStateOf(ApiEndpoint.DEFAULT_DOUBAO_VOICE) }
     var apiKey by remember { mutableStateOf("") }
+    val hasSavedKey by viewModel.hasSavedKey.collectAsState()
+    val autoStartVisited by viewModel.autoStartVisited.collectAsState()
+    val savedApiSetup by viewModel.apiSetup.collectAsState()
+    LaunchedEffect(Unit) { viewModel.load() }
+    LaunchedEffect(savedApiSetup) {
+        savedApiSetup?.let { saved ->
+            apiFormat = saved.format
+            apiEndpoint = saved.baseUrl
+            apiModel = saved.model
+            doubaoAppId = saved.appId
+            doubaoVoice = saved.voice
+        }
+    }
 
     var micGranted by remember { mutableStateOf(isGranted(context, Manifest.permission.RECORD_AUDIO)) }
     var notificationsGranted by remember {
@@ -112,8 +135,10 @@ fun OnboardingScreen(onFinished: () -> Unit, viewModel: OnboardingViewModel = hi
     }
     var autoStartOpened by remember { mutableStateOf(false) }
     var confirmCarVoiceOff by remember { mutableStateOf(false) }
+    var confirmSelfStart by remember { mutableStateOf(false) }
     val wheelSetup = rememberWheelServiceSetup()
     val carVoice = rememberCarVoiceAssistantSetup()
+    val selfStart = rememberSelfStartSetup()
 
     val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
         result[Manifest.permission.RECORD_AUDIO]?.let { micGranted = it }
@@ -151,9 +176,11 @@ fun OnboardingScreen(onFinished: () -> Unit, viewModel: OnboardingViewModel = hi
     BackHandler(enabled = current > 0) { index = current - 1 }
 
     val endpointValid = ApiEndpoint.normalizeBaseUrl(apiFormat, apiEndpoint) != null
-    val keyAdded = apiKey.isNotBlank() && endpointValid &&
+    val keyAdded = (apiKey.isNotBlank() || hasSavedKey) && endpointValid &&
         (apiFormat == ApiFormat.GEMINI || apiModel.isNotBlank()) &&
         (apiFormat != ApiFormat.DOUBAO || doubaoVoice.isNotBlank())
+    // Opened now, or before and not undone by an update since (as Settings has it).
+    val autoStartSeen = autoStartOpened || autoStartVisited
     val canGoOn = when (step) {
         SetupStep.MICROPHONE -> micGranted
         SetupStep.KEY -> keyAdded
@@ -176,13 +203,34 @@ fun OnboardingScreen(onFinished: () -> Unit, viewModel: OnboardingViewModel = hi
         )
     }
 
+    if (confirmSelfStart) {
+        AppAlertDialog(
+            onDismissRequest = { confirmSelfStart = false },
+            title = { Text(stringResource(R.string.self_start_confirm_title)) },
+            text = { Text(stringResource(R.string.self_start_confirm_body)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmSelfStart = false
+                    selfStart.enable()
+                }) { Text(stringResource(R.string.action_enable)) }
+            },
+            dismissButton = { TextButton(onClick = { confirmSelfStart = false }) { Text(stringResource(R.string.action_cancel)) } },
+        )
+    }
+
     val stateOf: @Composable (SetupStep) -> String = { s ->
         when (s) {
             SetupStep.LANGUAGE -> stringResource(R.string.setup_state_language)
             SetupStep.MICROPHONE -> stringResource(if (micGranted) R.string.chip_allowed else R.string.setup_required)
             SetupStep.KEY -> stringResource(if (keyAdded) R.string.setup_state_added else R.string.setup_required)
             SetupStep.WHEEL -> stringResource(if (wheelSetup.enabled) R.string.setup_state_on else R.string.setup_recommended)
-            SetupStep.AUTOSTART -> stringResource(if (autoStartOpened) R.string.setup_state_opened else R.string.setup_recommended)
+            SetupStep.AUTOSTART -> stringResource(
+                when {
+                    selfStart.on -> R.string.setup_state_on
+                    autoStartSeen -> R.string.setup_state_opened
+                    else -> R.string.setup_recommended
+                },
+            )
             SetupStep.DONE -> stringResource(R.string.setup_state_done)
         }
     }
@@ -192,7 +240,7 @@ fun OnboardingScreen(onFinished: () -> Unit, viewModel: OnboardingViewModel = hi
             SetupStep.MICROPHONE -> micGranted
             SetupStep.KEY -> keyAdded
             SetupStep.WHEEL -> wheelSetup.enabled
-            SetupStep.AUTOSTART -> autoStartOpened
+            SetupStep.AUTOSTART -> autoStartSeen || selfStart.on
             SetupStep.DONE -> false
         }
     }
@@ -232,7 +280,7 @@ fun OnboardingScreen(onFinished: () -> Unit, viewModel: OnboardingViewModel = hi
                 ) {
                     when (step) {
                         SetupStep.LANGUAGE -> {
-                            StepHeader(current + 1, steps.size, stringResource(R.string.onb_welcome), null, stringResource(R.string.onb_intro))
+                            StepHeader(current + 1, steps.size, stringResource(R.string.onb_welcome), null, stringResource(if (again) R.string.setup_again_intro else R.string.onb_intro))
                             SettingsSection("") {
                                 row {
                                     Box(modifier = Modifier.padding(20.dp)) {
@@ -393,10 +441,13 @@ fun OnboardingScreen(onFinished: () -> Unit, viewModel: OnboardingViewModel = hi
                                                 )
                                             }
                                         }
+                                        if (hasSavedKey) {
+                                            Text(stringResource(R.string.setup_again_key_kept), fontSize = 16.sp, modifier = Modifier.padding(bottom = 10.dp))
+                                        }
                                         OutlinedTextField(
                                             value = apiKey,
                                             onValueChange = { apiKey = it },
-                                            label = { Text(stringResource(R.string.onb_api_label)) },
+                                            label = { Text(stringResource(if (hasSavedKey) R.string.api_key_new_label else R.string.onb_api_label)) },
                                             singleLine = true,
                                             visualTransformation = PasswordVisualTransformation(),
                                             modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
@@ -493,14 +544,42 @@ fun OnboardingScreen(onFinished: () -> Unit, viewModel: OnboardingViewModel = hi
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                 SettingButton(
                                     label = stringResource(R.string.autostart_open),
-                                    primary = !autoStartOpened,
+                                    primary = !autoStartSeen,
                                     onClick = {
                                         DilinkAutoStart.openSettings(context)
                                         viewModel.markAutoStartVisited()
                                         autoStartOpened = true
                                     },
                                 )
-                                if (autoStartOpened) StatusChip(stringResource(R.string.setup_autostart_opened), ChipKind.OK)
+                                if (autoStartSeen) StatusChip(stringResource(R.string.setup_autostart_opened), ChipKind.OK)
+                            }
+                            // The other way, for when BYD's switch stays on: off unless switched on, and asked about first.
+                            SettingsSection(stringResource(R.string.self_start_section)) {
+                                row {
+                                    SettingRow(
+                                        title = stringResource(R.string.self_start_title),
+                                        subtitle = stringResource(R.string.self_start_desc),
+                                        trailing = {
+                                            if (selfStart.on) {
+                                                StatusChip(stringResource(R.string.setup_state_on), ChipKind.OK)
+                                            } else {
+                                                SettingButton(
+                                                    label = stringResource(if (selfStart.busy) R.string.wheel_turning_on else R.string.wheel_turn_on),
+                                                    enabled = !selfStart.busy,
+                                                    onClick = { confirmSelfStart = true },
+                                                )
+                                            }
+                                        },
+                                        below = {
+                                            if (selfStart.busy) {
+                                                Text(stringResource(R.string.wheel_waiting_for_prompt), fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                            }
+                                            if (!selfStart.on && selfStart.failed) {
+                                                Text(stringResource(R.string.self_start_failed), fontSize = 14.sp, color = MaterialTheme.colorScheme.error)
+                                            }
+                                        },
+                                    )
+                                }
                             }
                         }
                         SetupStep.DONE -> {
@@ -512,9 +591,15 @@ fun OnboardingScreen(onFinished: () -> Unit, viewModel: OnboardingViewModel = hi
                                 if (SetupStep.AUTOSTART in steps) {
                                     row {
                                         SummaryLine(
-                                            autoStartOpened,
+                                            autoStartSeen || selfStart.on,
                                             stringResource(R.string.autostart_title),
-                                            stringResource(if (autoStartOpened) R.string.setup_sum_autostart_yes else R.string.setup_sum_autostart_no),
+                                            stringResource(
+                                                when {
+                                                    selfStart.on -> R.string.setup_sum_self_start
+                                                    autoStartSeen -> R.string.setup_sum_autostart_yes
+                                                    else -> R.string.setup_sum_autostart_no
+                                                },
+                                            ),
                                         )
                                     }
                                 }
@@ -528,6 +613,9 @@ fun OnboardingScreen(onFinished: () -> Unit, viewModel: OnboardingViewModel = hi
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
+                    if (again) {
+                        TextButton(onClick = onClose) { Text(stringResource(R.string.action_close), fontSize = 17.sp) }
+                    }
                     if (current > 0) {
                         TextButton(onClick = { index = current - 1 }) { Text(stringResource(R.string.setup_back), fontSize = 17.sp) }
                     }
@@ -537,7 +625,7 @@ fun OnboardingScreen(onFinished: () -> Unit, viewModel: OnboardingViewModel = hi
                     }
                     if (step == SetupStep.DONE) {
                         SettingButton(
-                            label = stringResource(R.string.onb_get_started),
+                            label = stringResource(if (again) R.string.setup_again_done else R.string.onb_get_started),
                             primary = true,
                             enabled = canStart,
                             onClick = { viewModel.saveApiSettingsAndFinish(apiFormat, apiEndpoint, apiModel, apiKey, doubaoAppId, doubaoVoice, onFinished) },

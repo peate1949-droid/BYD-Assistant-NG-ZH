@@ -33,6 +33,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -55,6 +56,7 @@ import com.bydassistantng.R
 import com.bydassistantng.ui.AppTopBar
 import com.bydassistantng.ui.label
 import com.bydassistantng.ui.rememberCarVoiceAssistantSetup
+import com.bydassistantng.ui.rememberSelfStartSetup
 import com.bydassistantng.ui.rememberWheelServiceSetup
 import com.bydassistantng.update.UpdateState
 import com.bydassistantng.util.CarVoiceAssistant
@@ -81,10 +83,14 @@ fun SettingsScreen(
     onOpenAbout: () -> Unit,
     onOpenAppLog: () -> Unit,
     onOpenCrashLog: () -> Unit,
+    onRunSetup: () -> Unit,
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
     val wheelSetup = rememberWheelServiceSetup()
     val carVoice = rememberCarVoiceAssistantSetup()
+    val selfStart = rememberSelfStartSetup()
+    // The setup, which can be run again from here, may have changed the app's language or saved a key.
+    LaunchedEffect(Unit) { viewModel.refresh() }
     val categories = SettingsCategory.entries.filter { it != SettingsCategory.SOUND || viewModel.voiceChannelSupported }
     var query by rememberSaveable { mutableStateOf("") }
     val searching = query.isNotBlank()
@@ -103,7 +109,7 @@ fun SettingsScreen(
         put(SettingsCategory.ASSISTANT, if (hasApiKey) 0 else 1)
         put(
             SettingsCategory.CAR,
-            (if (wheelSetup.enabled) 0 else 1) + (if (DilinkAutoStart.isDilink() && !autoStartConfirmed) 1 else 0),
+            (if (wheelSetup.enabled) 0 else 1) + (if (DilinkAutoStart.isDilink() && !autoStartConfirmed && !selfStart.on) 1 else 0),
         )
         put(SettingsCategory.APP, if (updateState is UpdateState.Available) 1 else 0)
     }
@@ -158,12 +164,12 @@ fun SettingsScreen(
 
             val pane: @Composable (SettingsCategory) -> Unit = { cat ->
                 when (cat) {
-                    SettingsCategory.ASSISTANT -> AssistantPane(viewModel)
+                    SettingsCategory.ASSISTANT -> AssistantPane(viewModel, selfStartOn = selfStart.on)
                     SettingsCategory.CONVERSATION -> ConversationPane(viewModel)
                     SettingsCategory.MEMORY -> MemoryPane(viewModel)
                     SettingsCategory.SOUND -> SoundPane(viewModel)
-                    SettingsCategory.CAR -> CarPane(viewModel, wheelSetup, carVoice)
-                    SettingsCategory.APP -> AppPane(viewModel, onOpenUpdates, onOpenAbout, onOpenAppLog, onOpenCrashLog)
+                    SettingsCategory.CAR -> CarPane(viewModel, wheelSetup, carVoice, selfStart)
+                    SettingsCategory.APP -> AppPane(viewModel, onOpenUpdates, onOpenAbout, onOpenAppLog, onOpenCrashLog, onRunSetup)
                 }
             }
             val results: @Composable () -> Unit = {
@@ -355,6 +361,7 @@ private fun searchIndex(viewModel: SettingsViewModel, hasCarVoice: Boolean): Lis
     add(SettingsCategory.CAR, R.string.wheel_title)
     if (hasCarVoice) add(SettingsCategory.CAR, R.string.car_voice_title)
     if (DilinkAutoStart.isDilink()) add(SettingsCategory.CAR, R.string.autostart_title)
+    if (DilinkAutoStart.isDilink()) add(SettingsCategory.CAR, R.string.self_start_title)
     if (viewModel.exteriorSpeakerSupported) add(SettingsCategory.CAR, R.string.advanced_exterior_enable_title)
     if (viewModel.exteriorSpeakerSupported) add(SettingsCategory.CAR, R.string.advanced_live_title)
     if (viewModel.driveModesSupported) add(SettingsCategory.CAR, R.string.advanced_drive_modes_title)
@@ -365,6 +372,7 @@ private fun searchIndex(viewModel: SettingsViewModel, hasCarVoice: Boolean): Lis
         add(SettingsCategory.APP, R.string.advanced_channel_title)
         add(SettingsCategory.APP, R.string.advanced_auto_title)
     }
+    add(SettingsCategory.APP, R.string.setup_again_title)
     add(SettingsCategory.APP, R.string.view_app_log)
     add(SettingsCategory.APP, R.string.view_crash_log)
     add(SettingsCategory.APP, R.string.view_about)
